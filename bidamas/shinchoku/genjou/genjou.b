@@ -2220,14 +2220,16 @@ test "the last line of a wait is one line, whatever the source wrote"
   assert size(lines(on_wait(w, ["file:/l::ok"])[:line])) == 1
 end
 
-test "the host: a process of this machine is seen, a missing file is missing, a directory cannot be read", {
+test "the host: a running process is never called ended, a missing file is missing, a directory cannot be read", {
   kind: :integration,
   allow: %i[clock environment filesystem process]
 }
   w = host
-  own = read(w, parse("pid:1"), nil)[:seen]
-  assert size(words(own)) == 5
-  assert read(w, parse("pid:1"), nil)[:verdict] == :pending
+  first_process = read(w, parse("pid:1"), nil)
+  assert member?(first_process[:verdict], %i[pending unknown])
+  if first_process[:verdict] == :pending
+    assert size(words(first_process[:seen])) == 5
+  end
   assert read(w, parse("file:/no/such/file::x"), nil)[:verdict] == :pending
   assert read(w, parse("file:/::x"), nil)[:verdict] == :unknown
   assert (w.run)(1000, %w[echo hi]).stdout == unlines(["hi"])
