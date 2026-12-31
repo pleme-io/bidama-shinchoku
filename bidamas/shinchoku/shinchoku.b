@@ -9,7 +9,9 @@ says how many more agents may start under settei thresholds,
 reads an InfrastructureTemplate twice to judge its reconcile.
 
 The level `shinchoku/genjou` holds the verbs `state` and `wait`: whether a
-thing is so at its source, asked once or until it is settled.
+thing is so at its source, asked once or until it is settled. The level
+`shinchoku/road` holds the verb `road`: the next step of a wish, worked out
+from proofs.
 
     progress([sample(0, 2100), sample(40000, 2140)], 40) #=> {verdict: "moving", rate: 1}
 """
@@ -19,6 +21,7 @@ use("retsu", %i[first index_of is_empty last rest size zip])
 use("settei", %i[env_of no_env resolve])
 
 use("shinchoku/genjou")
+use("shinchoku/road")
 use("shisutemu", %i[load_and_cores run_capture])
 
 legacy_names(
@@ -487,6 +490,7 @@ def usage()
     [
       "usage: shinchoku wait TARGET... (--help lists the targets)",
       "       shinchoku state TARGET...",
+      "       shinchoku road next|show|check|render ... (alone it lists its words)",
       "       shinchoku progress --window S [--every S --count N -- CMD ARGS | --samples FILE]",
       "       shinchoku gh-budget",
       "       shinchoku agents-allowed [--running N]",
@@ -565,6 +569,9 @@ end
 
 # waive B0083: integration debt recorded 2026-11-13: no test of this file declared kind: :integration reaches it yet
 def main()
+  if first(argv) == "road"
+    exit_with(say(shinchoku::road::door(shinchoku::road::host, rest(argv))))
+  end
   if member?(first(argv), %w[wait state])
     exit_with(
       say(
@@ -809,6 +816,15 @@ test "the command's door writes a refusal and an answer and keeps the exit statu
   assert contains?(o[:err], "podd:1 names no kind")
   assert say(o) == 64
   assert say({status: 2, line: "not known: x"}) == 2
+end
+
+test "the command reaches the road, and a road that is not there is exit 2", {
+  kind: :integration,
+  allow: %i[clock environment filesystem process]
+}
+  o = shinchoku::road::door(shinchoku::road::host, %w[next /no/such/road.b])
+  assert say(o) == 2
+  assert contains?(o[:err], "there is no such road")
 end
 
 test "samples read from a file keep a failed one failed"

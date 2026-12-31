@@ -1,5 +1,6 @@
-package("shinchoku", "0.1.2")
+package("shinchoku", "0.1.3")
 needs("kazu", "^0.1")
 needs("retsu", "^0.1")
 needs("settei", "^0.1")
 needs("shisutemu", "^0.1")
+tool("git")

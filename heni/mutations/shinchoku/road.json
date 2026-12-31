@@ -1,0 +1,188 @@
+[
+  {
+    "name": "a step typed as done is accepted",
+    "file": "road.b",
+    "find": "filter((k) -> member?(k, TYPED), keys)",
+    "replace": "filter((k) -> false, keys)"
+  },
+  {
+    "name": "a step whose need is open is offered",
+    "file": "road.b",
+    "find": "(n) -> holds?(get(own, n))",
+    "replace": "(_n) -> true"
+  },
+  {
+    "name": "a need that is not known holds",
+    "file": "road.b",
+    "find": "state == :done or state == :assumed",
+    "replace": "state != nil"
+  },
+  {
+    "name": "the road's order wins over what opens most",
+    "file": "road.b",
+    "find": "sort_stable_by((s) -> -s[:opens]",
+    "replace": "sort_stable_by((_s) -> 0"
+  },
+  {
+    "name": "a taken step is offered",
+    "file": "road.b",
+    "find": "if s[:by] != \"\"\n    :taken",
+    "replace": "if s[:by] == nil\n    :taken"
+  },
+  {
+    "name": "a decision of the operator is offered as work",
+    "file": "road.b",
+    "find": "proof_kind(s[:proof]) == \"yes\"\n    :asks",
+    "replace": "proof_kind(s[:proof]) == \"no\"\n    :asks"
+  },
+  {
+    "name": "what cannot be read is open",
+    "file": "road.b",
+    "find": "elsif reading[:verdict] == :unknown\n    :unknown",
+    "replace": "elsif reading[:verdict] == nil\n    :unknown"
+  },
+  {
+    "name": "a repo without a checkout is open",
+    "file": "road.b",
+    "find": "unknowable(\"no checkout of",
+    "replace": "pending(\"no checkout of"
+  },
+  {
+    "name": "git that fails means no such test",
+    "file": "road.b",
+    "find": "elsif cap.status == 1 and squish(cap.stderr) == \"\"",
+    "replace": "elsif cap.status > 0"
+  },
+  {
+    "name": "a name in a list or a comment is a test",
+    "file": "road.b",
+    "find": "grep(world, dir, [\"-E\", \"-e\", pattern(name)], ref, near)",
+    "replace": "near"
+  },
+  {
+    "name": "a page of words is searched for tests",
+    "file": "road.b",
+    "find": "%w[. :!*.md]",
+    "replace": "%w[.]"
+  },
+  {
+    "name": "the first of two owners is taken without a word",
+    "file": "road.b",
+    "find": "size(dirs) > 1 and is_empty(world.owners)",
+    "replace": "size(dirs) > 9"
+  },
+  {
+    "name": "a look without a day holds",
+    "file": "road.b",
+    "find": "elsif not dated?(to_s(text))\n    pending",
+    "replace": "elsif false\n    pending"
+  },
+  {
+    "name": "a look holds without what was seen",
+    "file": "road.b",
+    "find": "worded(s[:seen], \"seen\")",
+    "replace": "worded(s[:seen] or s[:said], \"seen\")"
+  },
+  {
+    "name": "a yes holds without what was said",
+    "file": "road.b",
+    "find": "worded(s[:said], \"said\")",
+    "replace": "worded(s[:said] or s[:seen], \"said\")"
+  },
+  {
+    "name": "the last step starts while an assumed one is unpaid",
+    "file": "road.b",
+    "find": "unpaid = if member?(s[:key], final)",
+    "replace": "unpaid = if false"
+  },
+  {
+    "name": "an assumed step without a reason passes",
+    "file": "road.b",
+    "find": "elsif is_blank(to_s(s[:assumed]))",
+    "replace": "elsif false"
+  },
+  {
+    "name": "an assumed step that nobody pays passes",
+    "file": "road.b",
+    "find": "s[:state] == :assumed and member?(s[:key], ends(steps))",
+    "replace": "false"
+  },
+  {
+    "name": "an unknown need passes",
+    "file": "road.b",
+    "find": "filter((n) -> step_named(steps, n).nil?, s[:needs])",
+    "replace": "filter((n) -> false, s[:needs])"
+  },
+  {
+    "name": "a cycle passes, of two steps or of one",
+    "file": "road.b",
+    "find": "loops = loops_of(g)",
+    "replace": "loops = []"
+  },
+  {
+    "name": "an id that stands twice passes",
+    "file": "road.b",
+    "find": "twice(map((s) -> s[:key], asked))",
+    "replace": "[]"
+  },
+  {
+    "name": "a proof in no known form passes",
+    "file": "road.b",
+    "find": "if problem != nil and not is_blank(s[:proof])",
+    "replace": "if false"
+  },
+  {
+    "name": "a step taken before its needs passes",
+    "file": "road.b",
+    "find": "if s[:state] == :taken and not is_empty(s[:missing])",
+    "replace": "if false"
+  },
+  {
+    "name": "two steps in one place pass",
+    "file": "road.b",
+    "find": "if size(here) > 1",
+    "replace": "if size(here) > 9"
+  },
+  {
+    "name": "a repo without files does not cover its files",
+    "file": "road.b",
+    "find": "any?((q) -> q == p or repo(q) == p, places(s[:where]))",
+    "replace": "any?((q) -> q == p, places(s[:where]))"
+  },
+  {
+    "name": "one proof in two roads passes",
+    "file": "road.b",
+    "find": "shared = twice(",
+    "replace": "shared = drop(99, "
+  },
+  {
+    "name": "a stale page passes",
+    "file": "road.b",
+    "find": "if held == text",
+    "replace": "if held != nil"
+  },
+  {
+    "name": "a road's code is run or let through",
+    "file": "road.b",
+    "find": "\"a road is data, and this would have to be run: #{head}\"",
+    "replace": "\"no\""
+  },
+  {
+    "name": "a road beside is not read",
+    "file": "road.b",
+    "find": "if is_empty(files)\n    roads",
+    "replace": "if true\n    roads"
+  },
+  {
+    "name": "the steps of a road beside are offered",
+    "file": "road.b",
+    "find": "filter((r) -> r[:asked], roads)",
+    "replace": "roads"
+  },
+  {
+    "name": "one survey asks the same twice",
+    "file": "road.b",
+    "find": "if get(cell_get(heard), question).nil?",
+    "replace": "if true"
+  }
+]

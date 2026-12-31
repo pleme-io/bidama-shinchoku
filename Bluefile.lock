@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:77ac02257a15b1c124ba27fdd111381160e4a10900ae3e35e3322f599fc70060",
+  "bluefile_b3": "b3:180954e6c211ddab3fe8774d24f039601de0e7a7399cb0132a8a8c03d80bb392",
   "manifest": {
     "schema": 1,
     "name": "bidama-shinchoku",
@@ -12,7 +12,9 @@
       "bidamas"
     ],
     "runs": {},
-    "tools": [],
+    "tools": [
+      "git"
+    ],
     "checks": {
       "heni-mutations": {
         "file": "gen/heni-gate.b",

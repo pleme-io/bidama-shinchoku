@@ -37,6 +37,42 @@ shinchoku wait --first pid:4711 file:/tmp/build.log::DONE
 
 `shinchoku wait --help` lists the kinds of target and the limits. The answer is on stdout, one line for a wait; the signs of life are on stderr.
 
+## Road
+
+A road is the way to one wish: a blue file with a list of steps, each with a proof and the steps it needs (level `shinchoku/road`). It is read as data and never run.
+
+```
+@moduledoc """
+tea: a house for tea in the garden. Design: TEA.md
+"""
+
+def steps()
+  [
+    {id: "plot", says: "the plot is ours", proof: "yes the plot", said: "take it, 2026-02-01", needs: [], where: "garden", price: "nothing", by: ""},
+    {id: "door", says: "the door opens", proof: "test shop TestTheDoorOpens", needs: ["plot"], where: "shop: door.go", price: "S", by: ""},
+    {id: "guest", says: "a guest had tea", proof: "look a guest had tea", needs: ["door", "garden:path"], where: "garden", price: "S", by: ""}
+  ]
+end
+```
+
+| Verb | Answer | exit |
+|---|---|---|
+| `shinchoku road next FILE...` | the ready and free step that opens most, its needs and proof; last line: what waits for the operator | 0 |
+| `shinchoku road show ID FILE...` | one step whole, why it stands as it does, what needs it | 0, 1 when there is none |
+| `shinchoku road check FILE...` | a line for each law that is broken | 0, 1 |
+| `shinchoku road render FILE [--check]` | the page `FILE.md` beside the road; `--check` refuses a stale one | 0, 1 |
+
+A road that cannot be read is exit 2, a line that cannot be read 64.
+
+| Proof | Holds when |
+|---|---|
+| `test REPO NAME` | the test is declared on the default branch, as the checkout under `SHINCHOKU_CODE` (`~/code/github`) last fetched it; nothing is fetched or switched |
+| a target of `shinchoku state` | its source says yes |
+| `look ...` | `seen` says what was seen, and the day |
+| `yes ...` | `said` says what was said, and the day |
+
+Where two owners have the repo, write `OWNER/REPO`, or name whose come first in `SHINCHOKU_OWNERS`. A need `garden:path` is the step `path` of `garden.b` beside. What cannot be read is not known: never done, never offered.
+
 ## Develop
 
 ```
