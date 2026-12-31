@@ -18,6 +18,25 @@ Then run `blue lock .` and load it from a `.b` file:
 use("shinchoku", ...)
 ```
 
+## Wait and state
+
+Two verbs of the `shinchoku` command, both read only (level `shinchoku/genjou`):
+
+```
+shinchoku state on:OWNER/REPO/main@FULL_SHA pr:OWNER/REPO#12
+shinchoku wait --timeout-s 900 checks:OWNER/REPO@FULL_SHA
+shinchoku wait --first pid:4711 file:/tmp/build.log::DONE
+```
+
+| | `state` | `wait` | exit |
+|---|---|---|---|
+| it holds | yes | done | 0 |
+| it does not | no | failed (also when the time is up) | 1 |
+| the answer could not be read or judged | not known | not known | 2 |
+| the line cannot be read | | | 64 |
+
+`shinchoku wait --help` lists the kinds of target and the limits. The answer is on stdout, one line for a wait; the signs of life are on stderr.
+
 ## Develop
 
 ```

@@ -1,0 +1,200 @@
+[
+  {
+    "name": "an empty answer with exit 0 is taken as an answer",
+    "file": "genjou.b",
+    "find": "elsif squish(cap.stdout) == \"\"",
+    "replace": "elsif false"
+  },
+  {
+    "name": "a time out is taken as a refusal without a word",
+    "file": "genjou.b",
+    "find": "elsif cap.timed_out",
+    "replace": "elsif false"
+  },
+  {
+    "name": "a rate limit lasts for ever",
+    "file": "genjou.b",
+    "find": "not includes(text, \"rate limit\") and",
+    "replace": "true and"
+  },
+  {
+    "name": "process 1 is not looked for",
+    "file": "genjou.b",
+    "find": "if find_first((w) -> first(w) == \"1\", rows).nil?",
+    "replace": "if false"
+  },
+  {
+    "name": "a process never seen has ended",
+    "file": "genjou.b",
+    "find": "elsif seen.nil? and row.nil?",
+    "replace": "elsif false"
+  },
+  {
+    "name": "a dead process that was not collected runs",
+    "file": "genjou.b",
+    "find": "any?((w) -> starts_with?(w, \"Z\"), drop(6, row))",
+    "replace": "false"
+  },
+  {
+    "name": "a reused process number still runs",
+    "file": "genjou.b",
+    "find": "elsif seen != nil and seen != started",
+    "replace": "elsif false"
+  },
+  {
+    "name": "a workflow run that goes on is not counted",
+    "file": "genjou.b",
+    "find": "if state == :running\n        [{name",
+    "replace": "if false\n        [{name"
+  },
+  {
+    "name": "a workflow run that never started a job is not counted",
+    "file": "genjou.b",
+    "find": "elsif state == :red and s[\"latest_check_runs_count\"] == 0",
+    "replace": "elsif false"
+  },
+  {
+    "name": "a short list of checks is a list",
+    "file": "genjou.b",
+    "find": "size(rows) == first(pages)[\"total_count\"]",
+    "replace": "true"
+  },
+  {
+    "name": "no checks at all is a plain no",
+    "file": "genjou.b",
+    "find": "assoc(pending(\"the commit has no checks\", source), :late, :unknown)",
+    "replace": "pending(\"the commit has no checks\", source)"
+  },
+  {
+    "name": "a missing check is not noticed",
+    "file": "genjou.b",
+    "find": "elsif not is_empty(missing)",
+    "replace": "elsif false"
+  },
+  {
+    "name": "checks that were all passed over are green",
+    "file": "genjou.b",
+    "find": "elsif is_empty(green)",
+    "replace": "elsif false"
+  },
+  {
+    "name": "any merged head will do",
+    "file": "genjou.b",
+    "find": "elsif pr[\"merged\"] and head != nil and not starts_with?(sha, head)",
+    "replace": "elsif false"
+  },
+  {
+    "name": "a closed pull request stays open",
+    "file": "genjou.b",
+    "find": "elsif pr[\"state\"] == \"closed\"",
+    "replace": "elsif false"
+  },
+  {
+    "name": "a commit off the branch is on it",
+    "file": "genjou.b",
+    "find": "elsif member?(doc[\"status\"], %w[ahead identical])",
+    "replace": "elsif member?(doc[\"status\"], %w[ahead identical diverged behind])"
+  },
+  {
+    "name": "objects to be removed hold the application back",
+    "file": "genjou.b",
+    "find": "behind = map(object_name, reject((r) -> r[\"requiresPruning\"] == true, out))",
+    "replace": "behind = map(object_name, out)"
+  },
+  {
+    "name": "a hook is out of step",
+    "file": "genjou.b",
+    "find": "and r[\"hook\"] != true",
+    "replace": "and true"
+  },
+  {
+    "name": "the revision compared with is not looked at",
+    "file": "genjou.b",
+    "find": "elsif not here\n",
+    "replace": "elsif false\n"
+  },
+  {
+    "name": "a revision that was replaced is waited for",
+    "file": "genjou.b",
+    "find": "elsif not here and not is_empty(past)",
+    "replace": "elsif false"
+  },
+  {
+    "name": "poor health is done",
+    "file": "genjou.b",
+    "find": "elsif health != \"Healthy\"",
+    "replace": "elsif false"
+  },
+  {
+    "name": "a condition of an older generation counts",
+    "file": "genjou.b",
+    "find": "integer?(observed) and observed < generation",
+    "replace": "false"
+  },
+  {
+    "name": "a failed Job is waited for",
+    "file": "genjou.b",
+    "find": "broken != nil and",
+    "replace": "false and"
+  },
+  {
+    "name": "an object on its way out is gone",
+    "file": "genjou.b",
+    "find": "elsif json_at(doc, \"metadata.deletionTimestamp\") != nil\n    pending(",
+    "replace": "elsif json_at(doc, \"metadata.deletionTimestamp\") != nil\n    done("
+  },
+  {
+    "name": "checks are looked at once",
+    "file": "genjou.b",
+    "find": "if member?(e[:target][:kind], %w[checks pr])\n      2",
+    "replace": "if member?(e[:target][:kind], %w[checks pr])\n      1"
+  },
+  {
+    "name": "one unreadable answer ends the wait",
+    "file": "genjou.b",
+    "find": "misses >= opts[:unreadable]",
+    "replace": "misses >= 1"
+  },
+  {
+    "name": "a first look at one failed target ends a wait for the first",
+    "file": "genjou.b",
+    "find": "elsif first_only and not over\n    nil",
+    "replace": "elsif false\n    nil"
+  },
+  {
+    "name": "no sign of life",
+    "file": "genjou.b",
+    "find": "elsif changed or due",
+    "replace": "elsif changed"
+  },
+  {
+    "name": "time running out on an unreadable answer is failed",
+    "file": "genjou.b",
+    "find": "verdict: if is_empty(dark)",
+    "replace": "verdict: if true"
+  },
+  {
+    "name": "the pause runs past the end",
+    "file": "genjou.b",
+    "find": "(world.pause)(blue::min(every, deadline - now))",
+    "replace": "(world.pause)(every)"
+  },
+  {
+    "name": "not known decides before no",
+    "file": "genjou.b",
+    "find": "status = if member?(\"no\", answers)",
+    "replace": "status = if false"
+  },
+  {
+    "name": "a long silence is allowed",
+    "file": "genjou.b",
+    "find": "verb == \"wait\" and opts[:beat_s] > 300",
+    "replace": "false"
+  },
+  {
+    "name": "an age that grows is news",
+    "file": "genjou.b",
+    "find": "before[:reading][:why] != r[:why]",
+    "replace": "before[:reading] != r"
+  }
+]

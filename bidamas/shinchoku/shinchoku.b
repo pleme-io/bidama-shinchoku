@@ -8,6 +8,9 @@ says how many more agents may start under settei thresholds,
 `job_from_cronjob` renders a Job from a CronJob, and `reconcile_liveness`
 reads an InfrastructureTemplate twice to judge its reconcile.
 
+The level `shinchoku/genjou` holds the verbs `state` and `wait`: whether a
+thing is so at its source, asked once or until it is settled.
+
     progress([sample(0, 2100), sample(40000, 2140)], 40) #=> {verdict: "moving", rate: 1}
 """
 
@@ -15,6 +18,7 @@ use("kazu", %i[abs max min])
 use("retsu", %i[first index_of is_empty last rest size zip])
 use("settei", %i[env_of no_env resolve])
 
+use("shinchoku/genjou")
 use("shisutemu", %i[load_and_cores run_capture])
 
 legacy_names(
@@ -481,7 +485,9 @@ end
 def usage()
   unlines(
     [
-      "usage: shinchoku progress --window S [--every S --count N -- CMD ARGS | --samples FILE]",
+      "usage: shinchoku wait TARGET... (--help lists the targets)",
+      "       shinchoku state TARGET...",
+      "       shinchoku progress --window S [--every S --count N -- CMD ARGS | --samples FILE]",
       "       shinchoku gh-budget",
       "       shinchoku agents-allowed [--running N]",
       "       shinchoku job-from-cronjob CRONJOB.json NAME",
@@ -542,8 +548,34 @@ def command(args)
   end
 end
 
+@doc """
+say: a door answer written out, the line to stdout and a refusal to stderr, and its exit status given back.
+
+    say({status: 0}) #=> 0
+"""
+def say(o)
+  if o[:err] != nil
+    write_stderr(unlines([o[:err]]))
+  end
+  if o[:line] != nil
+    write_stdout(unlines([o[:line]]))
+  end
+  o[:status]
+end
+
 # waive B0083: integration debt recorded 2026-11-13: no test of this file declared kind: :integration reaches it yet
 def main()
+  if member?(first(argv), %w[wait state])
+    exit_with(
+      say(
+        shinchoku::genjou::door(
+          shinchoku::genjou::host,
+          first(argv),
+          rest(argv)
+        )
+      )
+    )
+  end
   out = command(argv)
   if out.nil?
     write_stderr(usage)
@@ -766,4 +798,15 @@ test "the command: an unknown subcommand is a usage error, a known one answers"
   assert command([]).nil?
   assert command(["nope"]).nil?
   assert command(["job-from-cronjob"]).nil?
+end
+
+test "say"
+  assert say({status: 0}) == 0
+end
+
+test "the command's door writes a refusal and an answer and keeps the exit status"
+  o = shinchoku::genjou::door(shinchoku::genjou::host, "wait", ["podd:1"])
+  assert contains?(o[:err], "podd:1 names no kind")
+  assert say(o) == 64
+  assert say({status: 2, line: "not known: x"}) == 2
 end
