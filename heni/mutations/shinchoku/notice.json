@@ -1,0 +1,10 @@
+[
+  {"name": "a case is told again", "file": "notice.b", "find": "if path_exists(path)", "replace": "if false"},
+  {"name": "a short wait is told", "file": "notice.b", "find": "if waited >= s[\"tokens_wait_s\"] * 1000", "replace": "if waited > 0"},
+  {"name": "a small context is told", "file": "notice.b", "find": "context >= s[\"tokens_wait_context\"]", "replace": "context >= 0"},
+  {"name": "a cache of an hour is told lost after minutes", "file": "notice.b", "find": "hour == 0 or", "replace": "true or"},
+  {"name": "a helper is judged by the session", "file": "notice.b", "find": "if event[\"agent_id\"].nil?", "replace": "if true"},
+  {"name": "a large answer is not told", "file": "notice.b", "find": "tok >= s[\"tokens_large\"]", "replace": "false"},
+  {"name": "a shell answer is told", "file": "notice.b", "find": " or event[\"tool_name\"] == \"Bash\"", "replace": ""},
+  {"name": "a picture is told", "file": "notice.b", "find": "\"\\\"type\\\":\\\"image\\\"\"", "replace": "\"no such\""}
+]

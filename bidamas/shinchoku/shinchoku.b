@@ -21,7 +21,9 @@ use("retsu", %i[first index_of is_empty last rest size zip])
 use("settei", %i[env_of no_env resolve])
 
 use("shinchoku/genjou")
+use("shinchoku/notice")
 use("shinchoku/road")
+use("shinchoku/tokens")
 use("shisutemu", %i[load_and_cores run_capture])
 
 legacy_names(
@@ -491,6 +493,8 @@ def usage()
       "usage: shinchoku wait TARGET... (--help lists the targets)",
       "       shinchoku state TARGET...",
       "       shinchoku road next|show|check|render ... (alone it lists its words)",
+      "       shinchoku tokens [--days N] [--session TEXT] [--full | --json]",
+      "       shinchoku notice (a PostToolUse hook: the event on stdin)",
       "       shinchoku progress --window S [--every S --count N -- CMD ARGS | --samples FILE]",
       "       shinchoku gh-budget",
       "       shinchoku agents-allowed [--running N]",
@@ -567,21 +571,29 @@ def say(o)
   o[:status]
 end
 
+@doc """
+level_door: the answer of the level whose verb the line begins with (road, tokens, notice, wait, state), or nil when none does.
+
+    level_door(["progress"]) #=> nil
+"""
+def level_door(args)
+  verb = first(args)
+  if verb == "road"
+    shinchoku::road::door(shinchoku::road::host, rest(args))
+  elsif verb == "tokens"
+    shinchoku::tokens::door(shinchoku::tokens::host, rest(args))
+  elsif verb == "notice"
+    shinchoku::notice::door(shinchoku::notice::host, rest(args))
+  elsif member?(verb, %w[wait state])
+    shinchoku::genjou::door(shinchoku::genjou::host, verb, rest(args))
+  end
+end
+
 # waive B0083: integration debt recorded 2026-11-13: no test of this file declared kind: :integration reaches it yet
 def main()
-  if first(argv) == "road"
-    exit_with(say(shinchoku::road::door(shinchoku::road::host, rest(argv))))
-  end
-  if member?(first(argv), %w[wait state])
-    exit_with(
-      say(
-        shinchoku::genjou::door(
-          shinchoku::genjou::host,
-          first(argv),
-          rest(argv)
-        )
-      )
-    )
+  o = level_door(argv)
+  if o != nil
+    exit_with(say(o))
   end
   out = command(argv)
   if out.nil?
@@ -825,6 +837,18 @@ test "the command reaches the road, and a road that is not there is exit 2", {
   o = shinchoku::road::door(shinchoku::road::host, %w[next /no/such/road.b])
   assert say(o) == 2
   assert contains?(o[:err], "there is no such road")
+end
+
+test "each verb reaches its own level, and any other none", {
+  kind: :integration,
+  allow: %i[clock environment filesystem process]
+}
+  assert contains?(level_door(%w[tokens --help])[:line], "shinchoku tokens")
+  assert contains?(level_door(%w[notice --help])[:line], "shinchoku notice")
+  assert contains?(level_door(["road"])[:err], "shinchoku road next")
+  assert contains?(level_door(%w[wait podd:1])[:err], "podd:1 names no kind")
+  assert contains?(level_door(%w[state podd:1])[:err], "podd:1 names no kind")
+  assert level_door(["progress"]).nil?
 end
 
 test "samples read from a file keep a failed one failed"

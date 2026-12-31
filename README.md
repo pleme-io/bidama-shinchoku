@@ -73,6 +73,39 @@ A road that cannot be read is exit 2, a line that cannot be read 64.
 
 Where two owners have the repo, write `OWNER/REPO`, or name whose come first in `SHINCHOKU_OWNERS`. A need `garden:path` is the step `path` of `garden.b` beside. What cannot be read is not known: never done, never offered.
 
+## Tokens
+
+What work with a model cost, and the waste in it, read from the transcripts of Claude Code by rule, without a model (level `shinchoku/tokens`). The price is in units of one fresh input token.
+
+```
+shinchoku tokens
+shinchoku tokens --days 7
+shinchoku tokens --session 75725560 --full
+```
+
+| Flag | Answer |
+|---|---|
+| none | the last 24 hours in under 300 tokens: calls, context, price, waits, the three dearest wastes with place and remedy |
+| `--days N` | the same over N times 24 hours, with a price for each day |
+| `--session TEXT` | only the transcripts with this text in their path |
+| `--full` | every waste, and a line for each session and helper |
+| `--json` | the whole record |
+
+| Waste | Rule (setting `SHINCHOKU_TOKENS_...`) |
+|---|---|
+| long wait with a large context | `WAIT_S` 300, `WAIT_CONTEXT` 40000 written again, more than was read |
+| large answer | `LARGE` 10000; it is read again at every later call |
+| same read again, same command with the same answer | `AGAIN` 200 tokens, in one context |
+| small calls in a row | `ROW` 3 calls that only read, `ROW_ANSWER` 1000, none with a word from an answer before it |
+| context over the limit | `CONTEXT` 300000 |
+| instruction loaded again | a skill or instruction file with the same text, in one context |
+
+The size of an answer is its characters by `CHARS_EACH` 4; calls, context and price are the counts of the transcript itself. The wastes overlap, so their sums do not add up. Of a transcript only the name of a tool and 60 characters of a command are told, with secrets masked. It needs `duckdb` on the path.
+
+### Notice
+
+`shinchoku notice` is a `PostToolUse` hook of Claude Code (level `shinchoku/notice`): the event on standard input, and one line of at most 40 tokens back when an answer is over the limit or a wait in a tool lost a large context from the cache, once per case. It never blocks. The option is `blackmatter.components.claude.tokenNotice`, off by default.
+
 ## Develop
 
 ```
