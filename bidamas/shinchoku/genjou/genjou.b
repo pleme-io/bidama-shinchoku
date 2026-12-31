@@ -37,15 +37,24 @@ use("retsu", %i[find_first first flat_map is_empty last reject second size])
 use("shisutemu", %i[duration_text file_age_ms last_nonempty_line])
 
 @doc """
+there_or: a path when something is there, else the name to look up instead.
+
+    there_or("/no/such/ps", "ps") #=> "ps"
+"""
+def there_or(path, name)
+  if path_exists(path)
+    path
+  else
+    name
+  end
+end
+
+@doc """
 host: the world of this machine: its own ps, since one that leaves out the state hides a dead process, and how to run a command for at most ms, read a file, tell the time, pause.
 """
 def host()
   {
-    ps: if path_exists("/bin/ps")
-      "/bin/ps"
-    else
-      "ps"
-    end,
+    ps: there_or("/bin/ps", "ps"),
     run: (ms, argv) -> exec_within(ms, *argv),
     file: read_host_file,
     now: () -> now_ms,
@@ -2213,6 +2222,80 @@ test "state: a no decides before a not known, and each line carries its source a
   assert run_state_of(%w[a c])[:status] == 2
   assert run_state_of(%w[a b c])[:status] == 1
   assert size(lines(run_state_of(%w[a b c])[:line])) == 3
+end
+
+test "each reader passes on that its source did not answer, whichever of its questions it was"
+  down = errs(1, "")
+  quiet = commit_rows([], [], [])
+  source = "checks:a/b@#{SHA}"
+  each = fn(n)
+    append(take(n, quiet), [[first(quiet[n]), [down]]], drop(n + 1, quiet))
+  end
+  assert every?(
+    (n) -> asked(each(n), source)[:verdict] == :unknown,
+    range(0, 3)
+  )
+  assert includes(asked(each(0), source)[:why], "exit 1 and no word why")
+  dark = [["kubectl", [down]], ["gh api", [down]]]
+  words_of = [
+    "argocd:c/ns/app",
+    "image:c/ns/app@r/i:1",
+    "condition:c/ns/job/x=Complete",
+    "gone:c/ns/job/x",
+    "merged:a/b#1",
+    "pr:a/b#1"
+  ]
+  assert every?((w) -> asked(dark, w)[:verdict] == :unknown, words_of)
+  no_branch = [["/pulls/1", [pull(true, "closed")]], ["/branches/main", [down]]]
+  assert asked(no_branch, "pr:a/b#1")[:verdict] == :unknown
+  headless = [["/pulls/1", [doc({"message" => "x"})]]]
+  assert asked(headless, "pr:a/b#1")[:verdict] == :unknown
+  odd = [["ls-remote", [says(unlines(["warning: x"]))]]]
+  assert asked(odd, "on:a/b/main@#{SHA}")[:verdict] == :unknown
+  vague = [
+    ["ls-remote", [says(unlines(["#{HEAD}\trefs/heads/main"]))]],
+    ["/compare/", [doc({"status" => "new"})]]
+  ]
+  assert asked(vague, "on:a/b/main@#{SHA}")[:verdict] == :unknown
+end
+
+test "a reader that breaks on an answer says that it was not understood"
+  w = assoc(fake([]), :file, (_p) -> raise(:odd, "broken"))
+  r = read(w, parse("file:/l::x"), nil)
+  assert r[:verdict] == :unknown
+  assert includes(r[:why], "could not be understood: broken")
+end
+
+test "the cluster's answers reach their judges"
+  healthy = [
+    [
+      "get applications.argoproj.io app",
+      [doc(app(SHA, "Synced", "Healthy", []))]
+    ]
+  ]
+  assert asked(healthy, "argocd:c/ns/app@#{SHA}")[:verdict] == :done
+  assert asked(healthy, "argocd:c/ns/app")[:verdict] == :done
+  assert asked(healthy, "image:c/ns/app@r/i:1")[:verdict] == :done
+  complete = {
+    "type" => "Complete",
+    "status" => "True",
+    "observedGeneration" => 1
+  }
+  job = {
+    "metadata" => {"generation" => 2},
+    "status" => {"conditions" => [complete]}
+  }
+  word = "condition:c/ns/job/x=Complete"
+  assert asked([["get job x", [doc(job)]]], word)[:verdict] == :pending
+  lost = errs(1, "Error from server (NotFound): jobs \"x\" not found")
+  assert asked([["get job x", [lost]]], word)[:verdict] == :pending
+end
+
+test "a long list of names is cut and says how many more; a green commit status counts"
+  assert some_of(%w[a b c d e f g h]) == "a, b, c, d, e, f and 2 more"
+  green = {"context" => "ci", "state" => "success"}
+  assert asked(commit_rows([], [green], []), "checks:a/b@#{SHA}")[:verdict] ==
+    :done
 end
 
 test "the last line of a wait is one line, whatever the source wrote"

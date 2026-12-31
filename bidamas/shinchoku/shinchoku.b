@@ -810,3 +810,13 @@ test "the command's door writes a refusal and an answer and keeps the exit statu
   assert say(o) == 64
   assert say({status: 2, line: "not known: x"}) == 2
 end
+
+test "samples read from a file keep a failed one failed"
+  read_back = samples_of("[{\"at_ms\":0,\"value\":5},{\"at_ms\":9,\"error\":\"down\"}]")
+  assert read_back == [sample(0, 5), failed_sample(9, "down")]
+end
+
+test "a template without a namespace is looked for in default"
+  assert split_target("a/b") == %w[a b]
+  assert split_target("b") == %w[default b]
+end
