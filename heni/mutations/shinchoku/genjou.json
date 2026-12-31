@@ -196,5 +196,11 @@
     "file": "genjou.b",
     "find": "before[:reading][:why] != r[:why]",
     "replace": "before[:reading] != r"
+  },
+  {
+    "name": "a commit that was never pushed is not known",
+    "file": "genjou.b",
+    "find": "includes(commit[:why], \"No commit found\")",
+    "replace": "false"
   }
 ]

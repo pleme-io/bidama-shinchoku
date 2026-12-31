@@ -895,17 +895,38 @@ def read_on(world, target, _seen)
   end
 end
 
+@doc """
+uncompared: why a comparison has no answer: a commit GitHub never got was never pushed, which is a plain no; any other refusal is not known.
+"""
+def uncompared(world, target, head, refusal, source)
+  path = "repos/#{target[:repo]}/commits/#{target[:sha]}"
+  commit = gh(world, path)
+  asked = "#{source}, gh api #{path}"
+  if reading?(commit) and includes(commit[:why], "No commit found")
+    pending(
+      "#{short(target[:sha])} is not at the remote at all; #{target[:branch]} is at #{short(head)}",
+      asked
+    )
+  else
+    assoc(
+      assoc(
+        refusal,
+        :why,
+        "#{target[:branch]} is at #{short(head)}; the two could not be compared: #{refusal[:why]}"
+      ),
+      :source,
+      asked
+    )
+  end
+end
+
 def compared(world, target, head, source)
   path = "repos/#{target[:repo]}/compare/#{target[:sha]}...#{head}?per_page=1"
   asked = "#{source}, gh api #{path}"
   doc = gh(world, path)
   branch = target[:branch]
   if reading?(doc)
-    assoc(
-      doc,
-      :why,
-      "#{branch} is at #{short(head)}; the two could not be compared: #{doc[:why]}"
-    )
+    uncompared(world, target, head, doc, source)
   elsif member?(doc["status"], %w[ahead identical])
     done(
       "#{short(target[:sha])} is on #{branch}, #{count_word(doc["ahead_by"], "commit")} behind its head #{short(head)}",
@@ -2040,11 +2061,19 @@ test "on a branch: the remote's head and GitHub's comparison decide, a silent re
   other = asked([["ls-remote", [says(unlines(["#{SHA}\tHEAD"]))]]], word)
   assert other[:verdict] == :unknown
   assert includes(other[:why], "no branch main")
-  lost = [
-    ["ls-remote", [remote(HEAD)]],
-    ["/compare/", [errs(1, "gh: Not Found (HTTP 404)")]]
-  ]
-  assert asked(lost, word)[:verdict] == :unknown
+  lost = fn(commit)
+    [
+      ["ls-remote", [remote(HEAD)]],
+      ["/compare/", [errs(1, "gh: Not Found (HTTP 404)")]],
+      ["/commits/", [commit]]
+    ]
+  end
+  hidden = errs(1, "gh: Not Found (HTTP 404)")
+  assert asked(lost(hidden), word)[:verdict] == :unknown
+  never = errs(1, "gh: No commit found for SHA: x (HTTP 422)")
+  unpushed = asked(lost(never), word)
+  assert answer_word(unpushed) == "no"
+  assert includes(unpushed[:why], "not at the remote at all")
 end
 
 test "Argo CD: only objects to be removed out of step is done, and they are named"
