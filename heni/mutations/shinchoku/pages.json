@@ -214,5 +214,11 @@
     "file": "pages.b",
     "find": "      if held.nil?\n        [\n",
     "replace": "      if held.nil?\n        []\n      elsif false\n        [\n"
+  },
+  {
+    "name": "a project without a ledger is measured unasked",
+    "file": "pages.b",
+    "find": "      filter(held, roots)\n",
+    "replace": "      roots\n"
   }
 ]

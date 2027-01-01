@@ -187,7 +187,7 @@ shinchoku pages mend --beside ~/code/me/tea-            # names that moved, with
 shinchoku pages start                                   # first days and first seals, from git
 shinchoku pages record --receipt "first-measure: as found"
 shinchoku pages debts --lines
-shinchoku pages fleet --dir ~/code/me                   # every project in one table
+shinchoku pages fleet --dir ~/code/me                   # every project with a ledger in one table; --all measures the rest
 ```
 
 | Header | Says |

@@ -79,6 +79,8 @@ RULES = %i[changed dead late due header watch]
 
 BANKED = %i[dead header watch]
 
+LEDGERS = %w[docs/pages.baseline pages.baseline]
+
 PLACES = %w[DIR FILE LEVEL NAME PAGE PATH PKG REPO USER]
 
 AT_ONCE = 10
@@ -1227,9 +1229,9 @@ ledger_path: where a project keeps what it still owes.
 """
 def ledger_path(shop)
   if known?(shop[:dirs], "docs")
-    "docs/pages.baseline"
+    first(LEDGERS)
   else
-    "pages.baseline"
+    last(LEDGERS)
   end
 end
 
@@ -2118,9 +2120,21 @@ def start(shop)
 end
 
 @doc """
-fleet: many projects in one table, the one furthest past its allowance first; exit 1 when one is past it.
+fleet: many projects in one table, the one furthest past its allowance first; exit 1 when one is past it. Only a project with a ledger is measured; with `all`, every one.
 """
-def fleet(world, dir, today)
+def fleet(world, dir, today, all)
+  held = fn(root)
+    any?((l) -> (world.file)(path_join(root, l))[:text] != nil, LEDGERS)
+  end
+  roots = filter(
+    (d) -> (world.main)(d),
+    map((n) -> path_join(dir, path_basename(n)), (world.names)(dir))
+  )
+  free = if all
+    []
+  else
+    reject(held, roots)
+  end
   rows = map(
     fn(root)
       begin
@@ -2149,10 +2163,11 @@ def fleet(world, dir, today)
         {name: path_basename(root), broken: squish(e.message)}
       end
     end,
-    filter(
-      (d) -> (world.main)(d),
-      map((n) -> path_join(dir, path_basename(n)), (world.names)(dir))
-    )
+    if all
+      roots
+    else
+      filter(held, roots)
+    end
   )
   read = reject((r) -> r[:broken] != nil or r[:pages] == 0, rows)
   broken = filter((r) -> r[:broken] != nil, rows)
@@ -2187,7 +2202,12 @@ def fleet(world, dir, today)
           end,
           sorted
         ),
-        map((r) -> "❔ #{r[:name]}: #{r[:broken]}", broken)
+        map((r) -> "❔ #{r[:name]}: #{r[:broken]}", broken),
+        if is_empty(free)
+          []
+        else
+          ["➖ #{to_s(size(free))} without a ledger; `--all` measures them"]
+        end
       ),
       line_break
     )
@@ -2306,8 +2326,16 @@ def verb_line(verb)
       },
       "fleet" => {
         name: "shinchoku pages fleet",
-        about: "every project under a directory, the furthest behind first, exit 1 when one is past what it may owe",
-        flags: root
+        about: "every project with a ledger under a directory, the furthest behind first, exit 1 when one is past what it may owe",
+        flags: merge(
+          root,
+          {
+            all: {
+              default: false,
+              about: "measure the projects without a ledger too"
+            }
+          }
+        )
       }
     },
     verb
@@ -2324,7 +2352,7 @@ def usage()
       "       shinchoku pages start [--dir DIR]",
       "       shinchoku pages record [--pays N] [--receipt \"KIND: WHY\"] [--dir DIR]",
       "       shinchoku pages debts [--lines] [--dir DIR]",
-      "       shinchoku pages fleet [--dir DIR]"
+      "       shinchoku pages fleet [--all] [--dir DIR]"
     ]
   )
 end
@@ -2348,7 +2376,7 @@ def answer(world, verb, opts)
     opts[:today]
   end
   if verb == "fleet"
-    fleet(world, root, today)
+    fleet(world, root, today, opts[:all])
   else
     shop = shop_at(world, root, today)
     if verb == "debts" and opts[:lines]
@@ -3008,7 +3036,19 @@ test "many projects are one table, the furthest past what it may owe first"
   behind = door(w, %w[fleet --dir . --today 2027-03-16])
   assert behind[:status] == 1
   assert contains?(behind[:line], "| tea | 2 | 2 | 0 | 1 | ❌ 2 past |")
-  assert contains?(door(tea({}), %w[fleet --dir .])[:line], "➖ no ledger")
+end
+
+test "a project without a ledger is counted, and measured only when asked"
+  w = tea(two_dead)
+  few = door(w, %w[fleet --dir .])
+  assert few[:status] == 0
+  assert not contains?(few[:line], "| tea |")
+  assert contains?(few[:line], "➖ 1 without a ledger; `--all` measures them")
+  every = door(w, %w[fleet --all --dir .])
+  assert every[:status] == 0
+  assert contains?(every[:line], "| tea | 2 | 2 |")
+  assert contains?(every[:line], "➖ no ledger")
+  assert not contains?(every[:line], "without a ledger")
 end
 
 def noted(body)
@@ -3317,7 +3357,7 @@ test "a project that cannot be read is named in the table and hides no other"
         run: fake([["git", [errs(128, "fatal: broken")]]]).run
       }
     ),
-    %w[fleet --dir .]
+    %w[fleet --all --dir .]
   )
   assert r[:status] == 2
   assert contains?(r[:line], "| tea | 2 | 0 |")
