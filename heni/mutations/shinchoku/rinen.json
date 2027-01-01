@@ -1,0 +1,104 @@
+[
+  {
+    "name": "a text rewritten without its history is accepted",
+    "file": "rinen.b",
+    "find": "reject((l) -> member?(l, now), kept)",
+    "replace": "reject((_l) -> true, kept)"
+  },
+  {
+    "name": "a version that nobody locked is accepted",
+    "file": "rinen.b",
+    "find": "filter((l) -> not member?(head(l), map(head, kept)), now)",
+    "replace": "filter((_l) -> false, now)"
+  },
+  {
+    "name": "a rewritten history gets a new lock",
+    "file": "rinen.b",
+    "find": "if not is_empty(broken)",
+    "replace": "if false"
+  },
+  {
+    "name": "a stale page is called fresh",
+    "file": "rinen.b",
+    "find": "if p[:page] == text and p[:lock] == lock",
+    "replace": "if true"
+  },
+  {
+    "name": "a record may rest on what nobody wrote",
+    "file": "rinen.b",
+    "find": "        if below.nil?\n",
+    "replace": "        if false\n"
+  },
+  {
+    "name": "a record may rest on what ended",
+    "file": "rinen.b",
+    "find": "elsif ended?(below)",
+    "replace": "elsif false"
+  },
+  {
+    "name": "an end needs no day",
+    "file": "rinen.b",
+    "find": "if day(end_[:on]).nil?",
+    "replace": "if false"
+  },
+  {
+    "name": "an heir may have ended too",
+    "file": "rinen.b",
+    "find": "elsif heir != nil and ended?(heir)",
+    "replace": "elsif false"
+  },
+  {
+    "name": "an heir nobody wrote is accepted",
+    "file": "rinen.b",
+    "find": "elsif next_ != nil and heir.nil?",
+    "replace": "elsif false"
+  },
+  {
+    "name": "a belief may hide what would show it wrong",
+    "file": "rinen.b",
+    "find": "if member?(e[:stands], %w[measured read assumed]) and is_blank(e[:falls])",
+    "replace": "if false"
+  },
+  {
+    "name": "a version may be typed",
+    "file": "rinen.b",
+    "find": "if k == :version",
+    "replace": "if false"
+  },
+  {
+    "name": "the days may run backward",
+    "file": "rinen.b",
+    "find": "if before != nil and earlier?(second(here), second(before))",
+    "replace": "if false"
+  },
+  {
+    "name": "a day that is none is accepted",
+    "file": "rinen.b",
+    "find": "if not is_empty(wrong)",
+    "replace": "if false"
+  },
+  {
+    "name": "a step may serve what nobody wrote",
+    "file": "rinen.b",
+    "find": "      if e.nil?\n",
+    "replace": "      if false\n"
+  },
+  {
+    "name": "a step may serve what ended",
+    "file": "rinen.b",
+    "find": "elsif ended?(e)\n        [\"❌ #{s[:by]} serves",
+    "replace": "elsif false\n        [\"❌ #{s[:by]} serves"
+  },
+  {
+    "name": "what was read long ago is not named",
+    "file": "rinen.b",
+    "find": "(p) -> second(p) > days",
+    "replace": "(_p) -> false"
+  },
+  {
+    "name": "an old text needs no reason",
+    "file": "rinen.b",
+    "find": "%i[says until why]",
+    "replace": "%i[says until]"
+  }
+]

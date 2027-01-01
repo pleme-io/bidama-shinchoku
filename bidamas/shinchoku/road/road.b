@@ -64,7 +64,7 @@ use(
 
 use("shuugou", [:unique])
 
-FIELDS = %i[id says proof needs where price by seen said assumed]
+FIELDS = %i[id says proof needs where price by seen said assumed serves]
 
 TYPED = %i[done state status ready]
 

@@ -572,7 +572,7 @@ def say(o)
 end
 
 @doc """
-level_door: the answer of the level whose verb the line begins with (road, tokens, notice, wait, state), or nil when none does.
+level_door: the answer of the level whose verb the line begins with (road, why, tokens, notice, wait, state), or nil when none does.
 
     level_door(["progress"]) #=> nil
 """
@@ -580,6 +580,8 @@ def level_door(args)
   verb = first(args)
   if verb == "road"
     shinchoku::road::door(shinchoku::road::host, rest(args))
+  elsif verb == "why"
+    shinchoku::rinen::door(shinchoku::rinen::host, rest(args))
   elsif verb == "tokens"
     shinchoku::tokens::door(shinchoku::tokens::host, rest(args))
   elsif verb == "notice"
@@ -846,6 +848,7 @@ test "each verb reaches its own level, and any other none", {
   assert contains?(level_door(%w[tokens --help])[:line], "shinchoku tokens")
   assert contains?(level_door(%w[notice --help])[:line], "shinchoku notice")
   assert contains?(level_door(["road"])[:err], "shinchoku road next")
+  assert contains?(level_door(["why"])[:err], "shinchoku why show")
   assert contains?(level_door(%w[wait podd:1])[:err], "podd:1 names no kind")
   assert contains?(level_door(%w[state podd:1])[:err], "podd:1 names no kind")
   assert level_door(["progress"]).nil?

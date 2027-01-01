@@ -1733,6 +1733,11 @@ def on_wait(world, args)
   door(world, "wait", args)
 end
 
+test "a path that is there is taken, and one that is not gives the name to look up"
+  assert there_or("/", "ps") == "/"
+  assert there_or("/no/such/ps", "ps") == "ps"
+end
+
 test "a target word reads as its record, and a wrong one is refused with the shape that fits"
   assert parse("pid:12")[:pid] == 12
   assert parse("on:a/b/feat/x@#{SHA}")[:branch] == "feat/x"

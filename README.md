@@ -73,6 +73,48 @@ A road that cannot be read is exit 2, a line that cannot be read 64.
 
 Where two owners have the repo, write `OWNER/REPO`, or name whose come first in `SHINCHOKU_OWNERS`. A need `garden:path` is the step `path` of `garden.b` beside. What cannot be read is not known: never done, never offered.
 
+## Why
+
+A philosophy is the part of a project that says why: what it believes, and the words it thinks in (level `shinchoku/rinen`). It stands beside `spec/` (what is) and `roadmap/` (what comes next), as `philosophy/NAME.b`. It is read as data and never run.
+
+```
+@moduledoc """
+tea: how we make tea. Long form: TEA.md
+"""
+
+def beliefs()
+  [
+    {id: "warm", says: "a warm cup keeps the taste", stands: "measured", because: "12 cups, 9 better, 2026-02-03", falls: "cold cups win a blind test", since: "2026-02-03", seen: "2026-02-10"},
+    {id: "slow", says: "nobody hurries a guest", stands: "chosen", because: "the house is for rest", since: "2026-02-03", seen: "2026-02-10", rests: ["warm"]}
+  ]
+end
+
+def words()
+  [
+    {id: "cup", says: "what one guest drinks from", because: "the shop's own name for it", apart: "a pot, which serves many", held: "shop::cup", also: ["mug"], since: "2026-02-03", seen: "2026-02-10"}
+  ]
+end
+```
+
+| Verb | Answer | exit |
+|---|---|---|
+| `shinchoku why show ID FILE...` | one record whole: its history, what it carries, who serves it | 0, 1 when there is none |
+| `shinchoku why changed [--since DAY] FILE...` | what is new, what changed and what ended, by day | 0 |
+| `shinchoku why old [--days N] FILE...` | what nobody read again for so long; it informs and never fails | 0 |
+| `shinchoku why check FILE...` | a line for each law that is broken | 0, 1 |
+| `shinchoku why render FILE [--check]` | the page `FILE.md` and the lock `FILE.lock` beside it | 0, 1 |
+
+| Field | Holds |
+|---|---|
+| `stands` | `chosen` by us, `measured` by us, `read` in a source, or `assumed` |
+| `falls` | what would show that it is wrong; every belief but a chosen one has it |
+| `since`, `seen` | the first day, and the last day somebody read it again and it still held |
+| `rests` | the records it rests on, `ID` or `NAME:ID` |
+| `was` | the older texts, each `{says, until, why}`; the version is counted from them |
+| `ended` | `{on, why, how, now}`: `how` is `same`, `replaced`, `maybe` or `none`, `now` is the heir |
+
+A changed text without its old one in `was` is refused, a deleted record is refused: the lock holds a digest of every version. A promise of the spec or a step of a road may say `serves: ["tea:warm"]`; to serve what ended is refused.
+
 ## Tokens
 
 What work with a model cost, and the waste in it, read from the transcripts of Claude Code by rule, without a model (level `shinchoku/tokens`). The price is in units of one fresh input token.

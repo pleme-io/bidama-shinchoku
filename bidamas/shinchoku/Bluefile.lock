@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:bba4432238787bc961f00b1395b762435128b455d31df8dbd04a044e4861b713",
+  "bluefile_b3": "b3:30cbc376590e2fcae7d8eed033b9048cccdd97ccb4c047e50044e5a719d0507b",
   "manifest": {
     "schema": 1,
     "name": "shinchoku",
-    "version": "0.1.4",
+    "version": "0.1.5",
     "needs": {
       "deeta": "^0.1.0",
       "gurafu": "^0.1.0",
