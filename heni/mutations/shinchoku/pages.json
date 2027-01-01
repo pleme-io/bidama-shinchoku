@@ -196,5 +196,23 @@
     "file": "pages.b",
     "find": "(f) -> before_first(strip_prefix(f, \"#{path}/\"), \"/\"),",
     "replace": "(f) -> \"\","
+  },
+  {
+    "name": "a list is not read",
+    "file": "pages.b",
+    "find": "      list_findings(shop, page),\n",
+    "replace": ""
+  },
+  {
+    "name": "a list takes what stands deeper for its own",
+    "file": "pages.b",
+    "find": "below = (path) -> path_dirname(path) == dir",
+    "replace": "below = (path) -> starts_with?(path, \"#{dir}/\")"
+  },
+  {
+    "name": "a list of what is not there says nothing",
+    "file": "pages.b",
+    "find": "      if held.nil?\n        [\n",
+    "replace": "      if held.nil?\n        []\n      elsif false\n        [\n"
   }
 ]

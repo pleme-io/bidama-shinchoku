@@ -195,6 +195,7 @@ shinchoku pages fleet --dir ~/code/me                   # every project in one t
 | `kind` | `tutorial`, `howto`, `reference`, `explanation`; `decision` and `receipt` are records of their day and are never asked again |
 | `checked` | the day somebody compared the page with what it describes; `start` writes the day a tenth of it was last written at once |
 | `watches` | `FILE`, `FILE#NAME` (that definition only), `PAGE.md#heading`, or a directory (the names right below it), with a comma between them |
+| `lists` | `DIR/*/` or `DIR/*.END`, with a comma between them: the page names, in code or by a link, every directory or every such file right below `DIR`; one it leaves out is `dead` |
 | `seal` | the digest of what it watches, without its layout; written by `checked`, and by `start` from what git kept on the page's own day, so a page that begins to watch is asked at once for what moved since |
 | `held` | the check of this project that runs the page, in place of the three above |
 | `every` | its own days; without it 90, and 180 for an explanation |
@@ -204,7 +205,7 @@ shinchoku pages fleet --dir ~/code/me                   # every project in one t
 |---|---|---|
 | 🔴 `changed` | what it watches is not what was sealed | always |
 | 🔴 `dead` | a path, a line, a link, a heading, a watched thing or a check is not there; a sentence marked `<!-- until 2027-03-01 -->` is past its day | when it is more than the ledger says |
-| 🟠 `header`, `watch` | no kind, no day, or a reference or how-to that watches nothing | when it is more than the ledger says |
+| 🟠 `header`, `watch` | no kind, no day, or a reference or how-to that watches and lists nothing | when it is more than the ledger says |
 | 🟠 `late` | past twice its days, and it watches nothing that could speak for it | when it is more than may be owed today |
 | 🟡 `due` | past its days | never |
 

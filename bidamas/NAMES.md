@@ -1,3 +1,8 @@
+---
+kind: reference
+lists: bidamas/*/, bidamas/shinchoku/*/
+checked: 2027-01-01
+---
 # The bidama name ledger
 
 Every bidama and level in this repository has a row here, carried from pleme-io/blue's `bidamas/NAMES.md` when the bidama moved.
@@ -19,3 +24,6 @@ Every bidama and level in this repository has a row here, carried from pleme-io/
 | `shinchoku/rinen` | 理念 | the guiding idea — why a project goes the way it goes: its beliefs and its words, each with evidence, days and every text it ever had; `why show`, `changed`, `old`, `check` (the laws), `render` (the page and the lock that refuses a rewritten history) | 2027-01-01 |
 | `shinchoku/tokens` | tokens | what work with a model costs and which waste is in it, read from the transcripts of Claude Code: calls, context, price by parts, waits, and seven wastes by rule with the one remedy each, the three dearest first | 2026-12-31 | KEEP | The plain word for the subject and the word of its command, `shinchoku tokens`. `blue arika word tokens` names two lexers (`shinsatsu::tokens`, `toriyose/danpen::tokens`): their words are functions of other packages, no level. The usage records of `arnes` and the price table of `sodan` are the same fields at the moment of a call; here they are read back from a file. |
 | `shinchoku/notice` | notice | one line to a session or a helper at the moment a dear case begins, from the event of a `PostToolUse` hook; the limits are those of `shinchoku/tokens` | 2026-12-31 | KEEP | The plain word for the subject and the word of its command, `shinchoku notice`. A level of its own, so the hook and the report are proved apart. |
+| `shinchoku/cases` | 事例 | questions that were answered wrongly once, each with its right answer, asked with our pages and without them, so that it shows whether what we wrote down helps: `check`, `render`, `ask`, `results`, `show` | 2027-01-01 | KEEP | The plain word for the subject and the word of its command, `shinchoku cases`. `shitsumon/cases` holds the same kind of thing for the work of one program and is reached through its own package. |
+| `shinchoku/pages` | 頁 | documentation that code holds: which written pages are owed a look, read from the days and the watched code in their headers, with an allowance that shrinks every week | 2027-01-01 | KEEP | The plain word for the subject and the word of its command, `shinchoku pages`. `hon` writes the pages that a program renders; here only the ones a person writes are judged. |
+| `shinchoku/score` | 点 | how whole the knowledge of a project is: why, what, next and the questions that prove it, counted from its files, with what is missing | 2027-01-01 | KEEP | The plain word for the subject and the word of its command, `shinchoku score`. It counts and orders; it says nothing about right or wrong. |

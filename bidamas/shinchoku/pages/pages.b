@@ -842,7 +842,8 @@ def watch_findings(shop, page)
   names = listed_in(key_of(page, "watches"))
   gone = filter((n) -> watched(shop, n).nil?, names)
   if is_empty(names)
-    if member?(kind_of(page), %w[reference howto])
+    if member?(kind_of(page), %w[reference howto]) and
+        key_of(page, "lists").nil?
       [found(:watch, 1, "does not say what it `watches`")]
     else
       []
@@ -868,6 +869,73 @@ def watch_findings(shop, page)
   else
     []
   end
+end
+
+@doc """
+entries: what stands right below a directory, by the last piece of a pattern: `DIR/*/` its directories, `DIR/*.END` its files with that end, without a README. nil when the pattern says neither or the directory is not there.
+"""
+def entries(shop, pattern)
+  dir = before_last(strip_suffix(pattern, "/"), "/")
+  tail = strip_prefix(pattern, "#{dir}/")
+  below = (path) -> path_dirname(path) == dir
+  if not known?(shop[:dirs], dir)
+    nil
+  elsif tail == "*/"
+    map(path_basename, filter(below, shop[:folders]))
+  elsif starts_with?(tail, "*.")
+    reject(
+      (f) -> f == "README.md",
+      map(
+        path_basename,
+        filter(
+          (f) -> below(f) and ends_with?(f, strip_prefix(tail, "*")),
+          shop[:all]
+        )
+      )
+    )
+  end
+end
+
+@doc """
+told_on: the last piece of each name a page gives, in code or as the address of a link: what it can be said to list.
+
+    told_on(page_at("a.md", "the `b/cup` and [pot](c/pot.md#lid)")) #=> ["cup", "pot.md"]
+"""
+def told_on(page)
+  map(
+    (t) -> path_basename(strip_suffix(place_of(t)[:path], "/")),
+    flat_map(page[:ls], (l) -> append(spans(l), link_targets(l)))
+  )
+end
+
+@doc """
+list_findings: what a page that says it `lists` a directory leaves out.
+"""
+def list_findings(shop, page)
+  told = marked(told_on(page))
+  flat_map(
+    listed_in(key_of(page, "lists")),
+    fn(pattern)
+      held = entries(shop, pattern)
+      if held.nil?
+        [
+          found(
+            :dead,
+            1,
+            "`lists: #{pattern}` reads nothing; write `DIR/*/` or `DIR/*.END` of a directory that is there"
+          )
+        ]
+      else
+        map(
+          (e) -> found(:dead, 1, "lists `#{pattern}` and does not name `#{e}`"),
+          reject(
+            (e) -> known?(told, e) or e == path_basename(page[:path]),
+            held
+          )
+        )
+      end
+    end
+  )
 end
 
 @doc """
@@ -1019,7 +1087,11 @@ def findings(shop, page)
   if rendered?(page, shop[:files], shop[:written])
     []
   else
-    dead = append(until_findings(shop, page), name_findings(shop, page))
+    dead = append(
+      until_findings(shop, page),
+      list_findings(shop, page),
+      name_findings(shop, page)
+    )
     if asks_nothing?(page)
       header_findings(shop, page)
     elsif bare?(page[:path])
@@ -1095,6 +1167,7 @@ def shop_at(world, root, today)
     all:,
     files: marked(all),
     dirs: marked(dirs),
+    folders: dirs,
     tops: marked(reject((d) -> includes(d, "/"), dirs))
   }
   ledger = text_at(shop, ledger_path(shop)) or ""
@@ -2490,6 +2563,44 @@ test "a page that watches code is asked when that piece moves, and not when its 
   assert contains?(r[:line], "shinchoku pages checked docs/TEA.md")
   on_pages(w, %w[checked docs/TEA.md])
   assert on_pages(w, ["check"])[:status] == 0
+end
+
+test "a page that lists a directory names all that stands right below it"
+  owed = fn(lists, body)
+    head = ["---", "kind: reference", "checked: 2027-02-20", "lists: #{lists}"]
+    w = tea(
+      {
+        "docs/MENU.md" => unlines(append(head, ["---", body])),
+        "docs/README.md" => "# Docs",
+        "kit/cup/a.rs" => "",
+        "kit/pot/lid/a.rs" => ""
+      }
+    )
+    map(
+      (l) -> after_last(l, tab),
+      filter(
+        (l) -> contains?(l, "MENU"),
+        split(on_pages(w, %w[debts --lines])[:line], line_break)
+      )
+    )
+  end
+  assert owed("docs/*.md", "[tea](TEA.md) and `docs/CUPS.md`") == []
+  assert owed("docs/*.md", "[tea](TEA.md) and CUPS.md in words") ==
+    ["lists `docs/*.md` and does not name `CUPS.md`"]
+  assert owed("kit/*/", "`kit/cup` and `pot/`") == []
+  assert owed("kit/*/", "`lid`") ==
+    [
+      "lists `kit/*/` and does not name `cup`",
+      "lists `kit/*/` and does not name `pot`"
+    ]
+  assert owed("kit/*/, kit/pot/*/", "`cup`, `pot`") ==
+    ["lists `kit/pot/*/` and does not name `lid`"]
+  nothing = fn(p)
+    "`lists: #{p}` reads nothing; write `DIR/*/` or `DIR/*.END` of a directory that is there"
+  end
+  assert owed("cups/*/", "") == [nothing("cups/*/")]
+  assert owed("docs/", "") == [nothing("docs/")]
+  assert owed("*/", "") == [nothing("*/")]
 end
 
 test "a page that watches what is gone, or nothing, or has no day or no kind, says so"
