@@ -116,6 +116,7 @@ header_lines: how many lines the header of a page takes with both its marks, or 
 
     header_lines(["---", "kind: howto", "---", "# A"]) #=> 3
     header_lines(["# A"]) #=> nil
+    header_lines(["---", "never closed"]) #=> nil
 """
 def header_lines(ls)
   if not is_empty(ls) and trim(first(ls)) == "---"
@@ -144,6 +145,7 @@ end
 header_keys: the keys of a header with their text; the items under a key that stands alone are joined with a comma.
 
     header_keys(["kind: howto", "watches:", "  - a.rs", "  - b.rs"]) #=> {"kind" => "howto", "watches" => "a.rs, b.rs"}
+    header_keys(["# a note: of mine", "kind: howto"]) #=> {"kind" => "howto"}
 """
 def header_keys(ls)
   get(
@@ -771,6 +773,7 @@ end
 written_by: the files that a Bluefile says a program writes: the second word of each `generate`.
 
     written_by("generate(\"book\", \"docs/BOOK.md\", \"gen/book.b\")") #=> ["docs/BOOK.md"]
+    written_by("generate(name)") #=> []
 """
 def written_by(text)
   reject(
@@ -1422,6 +1425,8 @@ end
 
 @doc """
 ledger_text: the ledger as it stands after a payment: its notes, its terms, and a row for each page and rule that still owes.
+
+    ledger_text("# leaves: a.md because it is theirs", [], nil, "") #=> "# leaves: a.md because it is theirs\n"
 """
 def ledger_text(old, owing, terms, receipt)
   notes = reject(
@@ -1552,6 +1557,7 @@ end
 without_items: header lines without the items that stand under the given keys.
 
     without_items(["watches:", "  - a", "kind: howto"], ["watches"]) #=> ["watches:", "kind: howto"]
+    without_items(["tags:", "  - a"], ["watches"]) #=> ["tags:", "  - a"]
 """
 def without_items(ls, names)
   last(
@@ -1672,7 +1678,10 @@ def checked_one(shop, file, opts)
 end
 
 @doc """
-homes: the files of a project that end as a dead name does, for a name whose file moved.
+homes: the files of a project that end as a dead name does, for a name whose file moved. A directory is not looked for.
+
+    homes({all: ["docs/A.md", "b/A.md", "c.md"]}, "old/A.md") #=> ["docs/A.md", "b/A.md"]
+    homes({all: ["a/src"]}, "old/src") #=> []
 """
 def homes(shop, text)
   base = path_basename(place_of(text)[:path])
@@ -2763,6 +2772,69 @@ test "a name that moved is written as it is now: here, or in the one project bes
       ]
     )
   assert contains?(on_pages(beside, ["mend"])[:line], "✅ 0 names")
+end
+
+test "what moved to the project beside is linked there, a directory as a tree, and a name that is a link already stays"
+  w = tea(
+    {
+      "docs/TEA.md" => unlines(
+        [
+          "---",
+          "kind: explanation",
+          "checked: 2027-02-20",
+          "---",
+          "# Tea",
+          "`src/kiln/`, [`src/far.rs`](CUPS.md)"
+        ]
+      )
+    }
+  )
+  beside = merge(
+    w,
+    {
+      names: (_d) -> ["/work/tea-set"],
+      there: fn(p)
+        member?(p, %w[/work/tea-set/src/kiln /work/tea-set/src/far.rs])
+      end,
+      run: fake(
+        [["remote get-url origin", [says("git@github.com:me/tea-set.git")]]]
+      ).run
+    }
+  )
+  assert contains?(
+    on_pages(beside, %w[mend --beside /work/tea-])[:line],
+    "docs/TEA.md: 1 names"
+  )
+  assert contains?(
+    (w.file)("/work/tea/docs/TEA.md")[:text],
+    "[`src/kiln/`](https://github.com/me/tea-set/tree/main/src/kiln), [`src/far.rs`](CUPS.md)"
+  )
+end
+
+test "a receipt keeps the pace the ledger had, and a project is named by its whole path too"
+  w = tea(two_dead)
+  on_pages(w, ["record", "--receipt", "first-measure: as found", "--pays", "2"])
+  assert contains?(
+    get(
+      door(
+        w,
+        [
+          "record",
+          "--receipt",
+          "first-measure: counted again",
+          "--dir",
+          "/work/tea"
+        ]
+      ),
+      :line
+    ),
+    "2 owed, 2 less each week"
+  )
+end
+
+test "a project whose git knows no such day has no past"
+  w = merge(tea({}), {run: fake([["rev-list", [says("")]]]).run})
+  assert then_of(shop_at(w, "/work/tea", "2027-03-01"), "1999-01-01").nil?
 end
 
 test "a page without a day gets the one git knows, and a page a check holds or a program writes is left alone"
