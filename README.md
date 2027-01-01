@@ -184,7 +184,7 @@ shinchoku pages check                                   # the verdict, for a bui
 shinchoku pages next                                    # one page, and what to do
 shinchoku pages checked docs/A.md --watch src/a.rs#run  # I read it today and it holds
 shinchoku pages mend --beside ~/code/me/tea-            # names that moved, without a reader
-shinchoku pages start                                   # first days, from git
+shinchoku pages start                                   # first days and first seals, from git
 shinchoku pages record --receipt "first-measure: as found"
 shinchoku pages debts --lines
 shinchoku pages fleet --dir ~/code/me                   # every project in one table
@@ -194,8 +194,8 @@ shinchoku pages fleet --dir ~/code/me                   # every project in one t
 |---|---|
 | `kind` | `tutorial`, `howto`, `reference`, `explanation`; `decision` and `receipt` are records of their day and are never asked again |
 | `checked` | the day somebody compared the page with what it describes; `start` writes the day a tenth of it was last written at once |
-| `watches` | `FILE`, `FILE#NAME` (that definition only), `PAGE.md#heading`, or a directory (the names in it), with a comma between them |
-| `seal` | the digest of what it watches, without its layout; written by `checked` |
+| `watches` | `FILE`, `FILE#NAME` (that definition only), `PAGE.md#heading`, or a directory (the names right below it), with a comma between them |
+| `seal` | the digest of what it watches, without its layout; written by `checked`, and by `start` from what git kept on the page's own day, so a page that begins to watch is asked at once for what moved since |
 | `held` | the check of this project that runs the page, in place of the three above |
 | `every` | its own days; without it 90, and 180 for an explanation |
 | `source` | what writes the page; then its source is judged and not the page |

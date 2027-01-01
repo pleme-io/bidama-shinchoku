@@ -38,6 +38,7 @@ use(
     strip_prefix
     strip_suffix
     take_chars
+    trim
   ]
 )
 
@@ -709,7 +710,7 @@ def section(ls, name)
 end
 
 @doc """
-watched: what a page watches as it stands now: a file, a named piece of it, or the names in a directory. nil when it is gone. Blanks do not count, so a new layout is no change.
+watched: what a page watches as it stands now: a file, a named piece of it, or the names right below a directory. nil when it is gone. Blanks do not count, so a new layout is no change.
 """
 def watched(shop, name)
   place = place_of(name)
@@ -726,12 +727,11 @@ def watched(shop, name)
     end
   elsif known?(shop[:dirs], path)
     join(
-      filter(
-        fn(f)
-          starts_with?(f, "#{path}/") and
-            not includes(strip_prefix(f, "#{path}/"), "/")
-        end,
-        shop[:all]
+      unique(
+        map(
+          (f) -> before_first(strip_prefix(f, "#{path}/"), "/"),
+          filter((f) -> starts_with?(f, "#{path}/"), shop[:all])
+        )
       ),
       line_break
     )
@@ -846,6 +846,14 @@ def watch_findings(shop, page)
     end
   elsif not is_empty(gone)
     map((n) -> found(:dead, 1, "watches `#{n}`, which is not there"), gone)
+  elsif key_of(page, "seal").nil?
+    [
+      found(
+        :changed,
+        1,
+        "has no seal of what it watches; `shinchoku pages start` gives it that of its day"
+      )
+    ]
   elsif key_of(page, "seal") != seal_of(shop, names)
     [
       found(
@@ -1899,55 +1907,131 @@ def tab()
   "\t"
 end
 
+def git_says(shop, words)
+  said = ask(shop[:world], append(["git", "-C", shop[:root]], words), "git")
+  if not reading?(said)
+    said
+  end
+end
+
 @doc """
-start: gives every page that has a kind and no day the day it was last written for a good part, so that its days begin to run. It claims no reading.
+then_of: a project as git kept it at the end of a day, or nil when git knows no such day.
+"""
+def then_of(shop, day)
+  rev = trim(
+    to_s(git_says(shop, ["rev-list", "-1", "--until=#{day} 23:59:59", "HEAD"]))
+  )
+  if rev != ""
+    all = reject(
+      is_blank,
+      split(
+        to_s(git_says(shop, ["ls-tree", "-r", "--name-only", rev])),
+        line_break
+      )
+    )
+    merge(
+      shop,
+      {
+        all:,
+        files: marked(all),
+        dirs: marked(unique(flat_map(all, parents))),
+        world: merge(
+          shop[:world],
+          {
+            file: fn(path)
+              inside = strip_prefix(strip_prefix(path, shop[:root]), "/")
+              {text: git_says(shop, ["show", "#{rev}:#{inside}"])}
+            end
+          }
+        )
+      }
+    )
+  end
+end
+
+@doc """
+begun: a page with the day git knows, when it says none, and with the seal of what it watched on its day, when it has none: {text, day, seal, moved}. What moved since then is owed at once, for nobody has read the page against it.
+"""
+def begun(shop, page)
+  day = key_of(page, "checked") or
+    key_of(page, "updated") or
+    written_on(
+      to_s(
+        git_says(
+          shop,
+          ["log", "--follow", "--format=@%as", "--numstat", "--", page[:path]]
+        )
+      ),
+      size(page[:ls])
+    )
+  names = listed_in(key_of(page, "watches"))
+  was = if day != nil and not is_empty(names) and key_of(page, "seal").nil?
+    then_of(shop, day)
+  end
+  seal = if was != nil
+    seal_of(was, names)
+  end
+  dated = key_of(page, "checked").nil? and
+    key_of(page, "updated").nil? and
+    day != nil
+  {
+    text: with_keys(
+      join(page[:ls], line_break),
+      append(
+        if dated
+          [["checked", day]]
+        else
+          []
+        end,
+        if seal != nil
+          [["seal", seal]]
+        else
+          []
+        end
+      )
+    ),
+    day: dated,
+    seal: seal != nil,
+    moved: seal != nil and seal != seal_of(shop, names)
+  }
+end
+
+@doc """
+start: gives every page that has a kind and no day the day it was last written for a good part, and every page that watches something and has no seal the seal of its own day. It claims no reading.
 """
 def start(shop)
-  done = map(
+  asked = filter(
     fn(p)
-      log = ask(
-        shop[:world],
-        [
-          "git",
-          "-C",
-          shop[:root],
-          "log",
-          "--follow",
-          "--format=@%as",
-          "--numstat",
-          "--",
-          p[:path]
-        ],
-        "git"
-      )
-      on = if not reading?(log)
-        written_on(log, size(p[:ls]))
-      end
-      if on != nil
-        (get(
-          shop,
-          :world
-        ).write)(
-          path_join(shop[:root], p[:path]),
-          with_keys(join(p[:ls], line_break), [["checked", on]])
+      p[:keys] != nil and
+        member?(kind_of(p), KINDS) and
+        key_of(p, "held").nil? and
+        (
+          key_of(p, "checked").nil? and key_of(p, "updated").nil? or
+          key_of(p, "watches") != nil and key_of(p, "seal").nil?
         )
-      end
-      on
     end,
-    filter(
-      fn(p)
-        p[:keys] != nil and
-          member?(kind_of(p), KINDS) and
-          key_of(p, "checked").nil? and
-          key_of(p, "updated").nil? and
-          key_of(p, "held").nil?
-      end,
-      ours_to_mend(shop)
-    )
+    ours_to_mend(shop)
   )
+  done = map((p) -> merge(begun(shop, p), {path: p[:path]}), asked)
+  map(
+    (d) -> (shop[:world].write)(path_join(shop[:root], d[:path]), d[:text]),
+    filter((d) -> d[:day] or d[:seal], done)
+  )
+  moved = filter((d) -> d[:moved], done)
   {
     status: 0,
-    line: "✅ #{to_s(count_where((d) -> d != nil, done))} of #{to_s(size(done))} pages got the day git knows"
+    line: join(
+      append(
+        map(
+          (d) -> "🔴 #{d[:path]} what it watches changed since its day",
+          moved
+        ),
+        [
+          "✅ #{to_s(count_where((d) -> d[:day], done))} of #{to_s(size(done))} pages got the day git knows, #{to_s(count_where((d) -> d[:seal], done))} the seal of their day"
+        ]
+      ),
+      line_break
+    )
   }
 end
 
@@ -2124,7 +2208,7 @@ def verb_line(verb)
       },
       "start" => {
         name: "shinchoku pages start",
-        about: "give pages without a day the day git says they were last written for a good part",
+        about: "give pages without a day the day git knows, and pages without a seal the seal of their day",
         flags: root
       },
       "record" => {
@@ -2702,7 +2786,7 @@ test "a page without a day gets the one git knows, and a page a check holds or a
     }
   )
   assert on_pages(known, ["start"])[:line] ==
-    "✅ 1 of 1 pages got the day git knows"
+    "✅ 1 of 1 pages got the day git knows, 0 the seal of their day"
   assert contains?(
     (w.file)("/work/tea/docs/TEA.md")[:text],
     "checked: 2027-02-25"
@@ -2854,6 +2938,9 @@ test "a page may watch a chapter of another page, a whole file, or what a direct
   assert calm()
   put_("src/more/b.rs", "y")
   assert calm()
+  put_("src/less/b.rs", "y")
+  assert not calm()
+  on_pages(w, %w[checked docs/TEA.md --watch src/])
   put_("src/new.rs", "y")
   assert not calm()
   on_pages(w, ["checked", "docs/TEA.md", "--watch", "src/new.rs, docs/CUPS.md"])
@@ -2994,7 +3081,7 @@ test "a page that git does not know gets no day, and a place two neighbours hold
     }
   )
   assert on_pages(blind, ["start"])[:line] ==
-    "✅ 0 of 1 pages got the day git knows"
+    "✅ 0 of 1 pages got the day git knows, 0 the seal of their day"
   two = merge(
     blind,
     {run: fake([["get-url origin", [says("git@github.com:me/tea.git")]]]).run}
@@ -3042,4 +3129,85 @@ test "wrong words are answered with the right ones"
     on_pages(w, %w[check --today soon])[:err],
     "`--today soon` is no day"
   )
+end
+
+test "a page that begins to watch is sealed as its own day was, so what moved since then is asked at once", {
+  kind: :integration,
+  allow: %i[clock environment filesystem process]
+}
+  dir = temp_dir("pages-start")
+  root = path_join(dir, "tea")
+  put_ = fn(path, text)
+    full = path_join(root, path)
+    mkdir_p(path_dirname(full))
+    write_file(full, text)
+  end
+  git = fn(day, words)
+    at = "#{day}T12:00:00"
+    r = (host.run)(
+      20000,
+      append(
+        [
+          "env",
+          "GIT_AUTHOR_DATE=#{at}",
+          "GIT_COMMITTER_DATE=#{at}",
+          "git",
+          "-C",
+          root,
+          "-c",
+          "user.name=t",
+          "-c",
+          "user.email=t@example.com",
+          "-c",
+          "core.hooksPath=/dev/null",
+          "-c",
+          "commit.gpgsign=false"
+        ],
+        words
+      )
+    )
+    assert r.status == 0
+  end
+  page = fn(name)
+    unlines(
+      [
+        "---",
+        "kind: reference",
+        "watches: src/pour.rs##{name}",
+        "---",
+        "# Tea #{name}",
+        "how"
+      ]
+    )
+  end
+  put_("docs/POUR.md", page("pour"))
+  put_("docs/WASH.md", page("wash"))
+  put_("src/pour.rs", unlines(["fn pour() { hot() }", "fn wash() { cold() }"]))
+  git("2027-02-01", %w[init -q])
+  git("2027-02-01", %w[add .])
+  git("2027-02-01", %w[commit -qm one])
+  put_("src/pour.rs", unlines(["fn pour() { warm() }", "fn wash() { cold() }"]))
+  git("2027-02-10", %w[commit -qam two])
+  w = merge(host, {today: "2027-03-01", here: dir})
+  assert contains?(
+    on_pages(w, ["check"])[:line],
+    "has no seal of what it watches"
+  )
+  assert on_pages(w, ["start"]) ==
+    {
+      status: 0,
+      line: join_lines(
+        [
+          "🔴 docs/POUR.md what it watches changed since its day",
+          "✅ 2 of 2 pages got the day git knows, 2 the seal of their day"
+        ]
+      )
+    }
+  r = on_pages(w, ["check"])
+  assert r[:status] == 1
+  assert contains?(
+    r[:line],
+    "❌ docs/POUR.md what it watches changed after 2027-02-01: src/pour.rs#pour"
+  )
+  assert not contains?(r[:line], "docs/WASH.md")
 end

@@ -166,5 +166,29 @@
     "file": "pages.b",
     "find": "first(sort_stable_by(rank, sort_stable_by(",
     "replace": "first(sort_stable_by((_p) -> 0, sort_stable_by("
+  },
+  {
+    "name": "a page is sealed as today is",
+    "file": "pages.b",
+    "find": "seal_of(was, names)",
+    "replace": "seal_of(shop, names)"
+  },
+  {
+    "name": "a page with no seal is fine",
+    "file": "pages.b",
+    "find": "elsif key_of(page, \"seal\").nil?\n    [",
+    "replace": "elsif false\n    ["
+  },
+  {
+    "name": "what moved since its day is not told",
+    "file": "pages.b",
+    "find": "moved: seal != nil and seal != seal_of(shop, names)",
+    "replace": "moved: false"
+  },
+  {
+    "name": "a new directory below a watched one is not seen",
+    "file": "pages.b",
+    "find": "(f) -> before_first(strip_prefix(f, \"#{path}/\"), \"/\"),",
+    "replace": "(f) -> \"\","
   }
 ]
