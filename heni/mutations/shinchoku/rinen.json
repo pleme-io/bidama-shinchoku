@@ -100,5 +100,41 @@
     "file": "rinen.b",
     "find": "%i[says until why]",
     "replace": "%i[says until]"
+  },
+  {
+    "name": "a belief that fell is called not known",
+    "file": "rinen.b",
+    "find": "fell = filter((r) -> state(r) == :pending or state(r) == :failed, read)",
+    "replace": "fell = filter((r) -> state(r) == :failed, read)"
+  },
+  {
+    "name": "what leans on a fallen belief through another is not told",
+    "file": "rinen.b",
+    "find": "member?(key, reachable(g, e[:key]))",
+    "replace": "member?(key, e[:rests])"
+  },
+  {
+    "name": "a probe may ask a person",
+    "file": "rinen.b",
+    "find": "elsif member?(proof_kind(e[:probe]), %w[look yes])",
+    "replace": "elsif false"
+  },
+  {
+    "name": "a probe needs nothing to look for",
+    "file": "rinen.b",
+    "find": "elsif is_blank(to_s(e[:falls]))\n    [\"it has a `probe`",
+    "replace": "elsif false\n    [\"it has a `probe`"
+  },
+  {
+    "name": "a way turned down needs no reason",
+    "file": "rinen.b",
+    "find": "%i[what why])",
+    "replace": "%i[what])"
+  },
+  {
+    "name": "what a fallen belief carries is served in silence",
+    "file": "rinen.b",
+    "find": "member?(s[:key], append([e[:key]], over))",
+    "replace": "s[:key] == e[:key]"
   }
 ]

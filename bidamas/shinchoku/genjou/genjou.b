@@ -27,6 +27,7 @@ use(
     is_digit
     is_hex
     lines
+    lower
     squish
     take_chars
     words
@@ -34,6 +35,7 @@ use(
 )
 
 use("retsu", %i[find_first first flat_map is_empty last reject second size])
+use("ronri", [:every])
 use("shisutemu", %i[duration_text file_age_ms last_nonempty_line])
 
 @doc """
@@ -373,9 +375,25 @@ def parse_gone(rest)
 end
 
 @doc """
+parse_sql: a query that only reads, one statement that begins with `select` or `with`, or nil.
+
+    parse_sql("select 1 > 0") #=> {query: "select 1 > 0"}
+    parse_sql("drop table a") #=> nil
+"""
+def parse_sql(rest)
+  query = squish(rest)
+  opens = lower(before_first(query, " "))
+  if member?(opens, %w[select with]) and
+      includes(query, " ") and
+      not includes(query, ";")
+    {query:}
+  end
+end
+
+@doc """
 kinds: the kinds of target: the word, its shape, what holds when it is done, how its place is read and how its source is asked.
 
-    size(kinds) #=> 10
+    size(kinds) #=> 11
 """
 def kinds()
   [
@@ -448,6 +466,13 @@ def kinds()
       about: "the cluster says the object is not there",
       parse: parse_gone,
       read: read_gone
+    },
+    {
+      kind: "sql",
+      shape: "sql:SELECT ...",
+      about: "the first value a DuckDB query answers is true; null is not known, and a second value says more",
+      parse: parse_sql,
+      read: read_sql
     }
   ]
 end
@@ -1186,6 +1211,51 @@ def read_condition(world, target, _seen)
     doc
   else
     judge_condition(doc, target[:type], source)
+  end
+end
+
+@doc """
+judge_sql: the reading of the first line a query answered: true holds, false does not yet, anything else is not known.
+
+    judge_sql("true", "duckdb")[:verdict] #=> :done
+    judge_sql("false|3 of 9", "duckdb")[:why] #=> "the query answers false: 3 of 9"
+"""
+def judge_sql(line, source)
+  said = squish(before_first(line, "|"))
+  more = if includes(line, "|")
+    ": #{squish(after_first(line, "|"))}"
+  else
+    ""
+  end
+  if said == "true"
+    done("the query answers true#{more}", source)
+  elsif said == "false"
+    pending("the query answers false#{more}", source)
+  else
+    unknowable("the query answers neither true nor false#{more}", source)
+  end
+end
+
+def read_sql(world, target, _seen)
+  out = ask(
+    world,
+    [
+      "duckdb",
+      "-init",
+      "/dev/null",
+      "-noheader",
+      "-list",
+      "-nullvalue",
+      "null",
+      "-c",
+      target[:query]
+    ],
+    "duckdb"
+  )
+  if reading?(out)
+    out
+  else
+    judge_sql(first(lines(out)), "duckdb")
   end
 end
 
@@ -2321,4 +2391,29 @@ test "the host: a running process is never called ended, a missing file is missi
   assert read(w, parse("file:/no/such/file::x"), nil)[:verdict] == :pending
   assert read(w, parse("file:/::x"), nil)[:verdict] == :unknown
   assert (w.run)(1000, %w[echo hi]).stdout == unlines(["hi"])
+end
+
+test "sql: a query that only reads answers by its first value, and the second says more"
+  told = (row) -> asked([["duckdb", [row]]], "sql:select a from b")
+  assert told(says("true|9 of 10"))[:verdict] == :done
+  assert told(says("true|9 of 10"))[:why] == "the query answers true: 9 of 10"
+  assert told(says("false"))[:verdict] == :pending
+  assert told(says("null|too few"))[:verdict] == :unknown
+  assert told(says("7"))[:verdict] == :unknown
+  assert told(errs(1, "Catalog Error: no b"))[:verdict] == :unknown
+end
+
+test "sql: one statement that reads, and nothing else, is a target"
+  assert parse("sql:with a as (select 1) select true")[:problem].nil?
+  assert parse("sql:SELECT true")[:problem].nil?
+  refused = [
+    "sql:copy a to 'b'",
+    "sql:select 1; drop table a",
+    "sql:selected",
+    "sql:select"
+  ]
+  assert every(
+    (w) -> includes(parse(w)[:problem] or "", "sql:SELECT ..."),
+    refused
+  )
 end

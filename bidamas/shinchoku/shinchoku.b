@@ -11,7 +11,9 @@ reads an InfrastructureTemplate twice to judge its reconcile.
 The level `shinchoku/genjou` holds the verbs `state` and `wait`: whether a
 thing is so at its source, asked once or until it is settled. The level
 `shinchoku/road` holds the verb `road`: the next step of a wish, worked out
-from proofs.
+from proofs. `shinchoku/rinen` holds `why`: what a project believes and the
+words it thinks in. `shinchoku/cases` holds `cases`: whether what is written
+down helps. `shinchoku/score` holds `score`: how whole all of that is.
 
     progress([sample(0, 2100), sample(40000, 2140)], 40) #=> {verdict: "moving", rate: 1}
 """
@@ -20,9 +22,11 @@ use("kazu", %i[abs max min])
 use("retsu", %i[first index_of is_empty last rest size zip])
 use("settei", %i[env_of no_env resolve])
 
+use("shinchoku/cases")
 use("shinchoku/genjou")
 use("shinchoku/notice")
 use("shinchoku/road")
+use("shinchoku/score")
 use("shinchoku/tokens")
 use("shisutemu", %i[load_and_cores run_capture])
 
@@ -493,6 +497,9 @@ def usage()
       "usage: shinchoku wait TARGET... (--help lists the targets)",
       "       shinchoku state TARGET...",
       "       shinchoku road next|show|check|render ... (alone it lists its words)",
+      "       shinchoku why show|changed|old|ask|check|render ... (alone it lists its words)",
+      "       shinchoku cases check|show|results|ask|render ... (alone it lists its words)",
+      "       shinchoku score [--days N] DIRECTORY...",
       "       shinchoku tokens [--days N] [--session TEXT] [--full | --json]",
       "       shinchoku notice (a PostToolUse hook: the event on stdin)",
       "       shinchoku progress --window S [--every S --count N -- CMD ARGS | --samples FILE]",
@@ -572,7 +579,7 @@ def say(o)
 end
 
 @doc """
-level_door: the answer of the level whose verb the line begins with (road, why, tokens, notice, wait, state), or nil when none does.
+level_door: the answer of the level whose verb the line begins with (road, why, cases, score, tokens, notice, wait, state), or nil when none does.
 
     level_door(["progress"]) #=> nil
 """
@@ -582,6 +589,10 @@ def level_door(args)
     shinchoku::road::door(shinchoku::road::host, rest(args))
   elsif verb == "why"
     shinchoku::rinen::door(shinchoku::rinen::host, rest(args))
+  elsif verb == "cases"
+    shinchoku::cases::door(shinchoku::cases::host, rest(args))
+  elsif verb == "score"
+    shinchoku::score::door(shinchoku::score::host, rest(args))
   elsif verb == "tokens"
     shinchoku::tokens::door(shinchoku::tokens::host, rest(args))
   elsif verb == "notice"
@@ -849,6 +860,8 @@ test "each verb reaches its own level, and any other none", {
   assert contains?(level_door(%w[notice --help])[:line], "shinchoku notice")
   assert contains?(level_door(["road"])[:err], "shinchoku road next")
   assert contains?(level_door(["why"])[:err], "shinchoku why show")
+  assert contains?(level_door(["cases"])[:err], "shinchoku cases check")
+  assert contains?(level_door(["score"])[:err], "shinchoku score")
   assert contains?(level_door(%w[wait podd:1])[:err], "podd:1 names no kind")
   assert contains?(level_door(%w[state podd:1])[:err], "podd:1 names no kind")
   assert level_door(["progress"]).nil?

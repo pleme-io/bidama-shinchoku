@@ -68,6 +68,7 @@ A road that cannot be read is exit 2, a line that cannot be read 64.
 |---|---|
 | `test REPO NAME` | the test is declared on the default branch, as the checkout under `SHINCHOKU_CODE` (`~/code/github`) last fetched it; nothing is fetched or switched |
 | a target of `shinchoku state` | its source says yes |
+| `sql:SELECT ...` | the first value a DuckDB query answers is true; `null` is not known, a second value says more (`true|91% of 22 calls`) |
 | `look ...` | `seen` says what was seen, and the day |
 | `yes ...` | `said` says what was said, and the day |
 
@@ -101,6 +102,7 @@ end
 | `shinchoku why show ID FILE...` | one record whole: its history, what it carries, who serves it | 0, 1 when there is none |
 | `shinchoku why changed [--since DAY] FILE...` | what is new, what changed and what ended, by day | 0 |
 | `shinchoku why old [--days N] FILE...` | what nobody read again for so long; it informs and never fails | 0 |
+| `shinchoku why ask FILE...` | each belief with a `probe` asked at its source; one that fell names all that leans on it and serves it | 0, 1 when one fell, 2 when one is not known |
 | `shinchoku why check FILE...` | a line for each law that is broken | 0, 1 |
 | `shinchoku why render FILE [--check]` | the page `FILE.md` and the lock `FILE.lock` beside it | 0, 1 |
 
@@ -108,12 +110,63 @@ end
 |---|---|
 | `stands` | `chosen` by us, `measured` by us, `read` in a source, or `assumed` |
 | `falls` | what would show that it is wrong; every belief but a chosen one has it |
+| `probe` | where `falls` is read: `test REPO NAME` or a target of `shinchoku state`, `sql:` among them; it holds while the belief does |
+| `instead` | the ways that were turned down, each `{what, why}` |
 | `since`, `seen` | the first day, and the last day somebody read it again and it still held |
 | `rests` | the records it rests on, `ID` or `NAME:ID` |
 | `was` | the older texts, each `{says, until, why}`; the version is counted from them |
 | `ended` | `{on, why, how, now}`: `how` is `same`, `replaced`, `maybe` or `none`, `now` is the heir |
 
 A changed text without its old one in `was` is refused, a deleted record is refused: the lock holds a digest of every version. A promise of the spec or a step of a road may say `serves: ["tea:warm"]`; to serve what ended is refused.
+
+## Cases
+
+A case is a question that was answered wrongly once, with its right answer (level `shinchoku/cases`). The sets stand in `cases/NAME.b` and say whether what we wrote down helps: each question is put with our pages and without them.
+
+```
+@moduledoc """
+tea: what guests ask. Pages: docs/TEA.md
+"""
+
+def cases()
+  [
+    {id: "noon", asks: "how is the tea served?", right: "warm, never boiling", wrong: "boiling", holds: [["warm", "hot"]], lacks: ["is boiling"], docs: ["docs/TEA.md"], from: "a guest burned a tongue, 2026-02-03", since: "2026-02-03", seen: "2026-02-10"}
+  ]
+end
+```
+
+| Verb | Answer | exit |
+|---|---|---|
+| `shinchoku cases check FILE...` | a line for each law that is broken | 0, 1 |
+| `shinchoku cases render FILE [--check]` | the page `FILE.md` beside the set | 0, 1 |
+| `shinchoku cases ask [--only ID] [--tries N] [--most N] FILE...` | puts what has no answer yet, at most `--most` (20) questions, then the results | 0, 1 |
+| `shinchoku cases results FILE...` | how the cases stand; asks nothing | 0 |
+| `shinchoku cases show ID FILE...` | one case with the answers it got | 0, 1 when there is none |
+
+| Field | Holds |
+|---|---|
+| `asks` | the question, as a person or an agent would put it; it may not give the answer away |
+| `right`, `wrong` | the right answer, and the one that was given then |
+| `holds` | what a right answer says: a text, or a list of ways to say it |
+| `lacks` | what only a wrong answer says |
+| `docs` | the pages of the project that teach it; none means that no page does yet |
+| `from` | what went wrong, where, and the day |
+| `serves` | the beliefs it puts to the test, `NAME:ID` |
+
+The judge is code. Before it may judge, it must pass `right` and refuse `wrong`; a set where it does not is refused.
+
+| without the pages | with them | it means |
+|---|---|---|
+| wrong | right | ✅ the pages earn their place |
+| right | right | 🟡 known without the pages: they may be shorter |
+| wrong | wrong | ❌ the pages do not teach it |
+| right | wrong | ❌ the pages mislead |
+
+`SHINCHOKU_ASKER` is the program that answers, its words apart; the question is added as its last word. It holds the key and the price limit, so give it one (`claude -p --max-budget-usd 0.05 ...`). Each answer is a line in `SHINCHOKU_CASES_STORE` (`~/.local/share/shinchoku/cases.jsonl`). An equal question with equal pages to the same asker is not asked again, and a page that changed is.
+
+## Score
+
+`shinchoku score DIRECTORY...` counts the four parts of a project (`philosophy/`, `spec/shiyou`, `roadmap/`, `cases/`) and says what is missing; over a directory of projects it is a table, the least whole first. It asks no model and no network. It says how much there is and how old it is, never that it is right.
 
 ## Tokens
 

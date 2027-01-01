@@ -202,5 +202,23 @@
     "file": "genjou.b",
     "find": "includes(commit[:why], \"No commit found\")",
     "replace": "false"
+  },
+  {
+    "name": "a query that writes is a target",
+    "file": "genjou.b",
+    "find": "if member?(opens, %w[select with]) and",
+    "replace": "if true and"
+  },
+  {
+    "name": "a second statement is let in",
+    "file": "genjou.b",
+    "find": "not includes(query, \";\")",
+    "replace": "true"
+  },
+  {
+    "name": "a null answer is a no",
+    "file": "genjou.b",
+    "find": "  elsif said == \"false\"\n    pending(",
+    "replace": "  elsif said != \"true\"\n    pending("
   }
 ]

@@ -1,0 +1,92 @@
+[
+  {
+    "name": "a judge that refuses its own right answer is accepted",
+    "file": "cases.b",
+    "find": "      if right[:right]\n        []",
+    "replace": "      if true\n        []"
+  },
+  {
+    "name": "a judge that passes the wrong answer is accepted",
+    "file": "cases.b",
+    "find": "if graded(c, c[:wrong])[:right]",
+    "replace": "if false"
+  },
+  {
+    "name": "a question that gives its answer away is accepted",
+    "file": "cases.b",
+    "find": "if graded(c, c[:asks])[:right]",
+    "replace": "if false"
+  },
+  {
+    "name": "a wrong word in an answer is passed over",
+    "file": "cases.b",
+    "find": "is_empty(missing) and is_empty(wrongly)",
+    "replace": "is_empty(missing)"
+  },
+  {
+    "name": "one of two ways to say it is not enough",
+    "file": "cases.b",
+    "find": "any?((w) -> includes(text, folded(w)), ways_of(i))",
+    "replace": "includes(text, folded(first(ways_of(i))))"
+  },
+  {
+    "name": "a page that is gone is not told",
+    "file": "cases.b",
+    "find": "filter((d) -> page_text(s, d).nil?, listed(c, :docs))",
+    "replace": "[]"
+  },
+  {
+    "name": "a stale page is called fresh",
+    "file": "cases.b",
+    "find": "elsif s[:page] == text",
+    "replace": "elsif true"
+  },
+  {
+    "name": "what was answered is paid for again",
+    "file": "cases.b",
+    "find": "n = count_where((k) -> k[\"print\"] == r[:print], had)",
+    "replace": "n = 0"
+  },
+  {
+    "name": "a page that changed keeps its old answers",
+    "file": "cases.b",
+    "find": "join_lines([join(asker, \" \"), sent])",
+    "replace": "join_lines([join(asker, \" \")])"
+  },
+  {
+    "name": "another asker takes over the answers",
+    "file": "cases.b",
+    "find": "join_lines([join(asker, \" \"), sent])",
+    "replace": "join_lines([sent])"
+  },
+  {
+    "name": "there is no end to what a call may ask",
+    "file": "cases.b",
+    "find": "map((r) -> put(world, r), take(o[:most], open))",
+    "replace": "map((r) -> put(world, r), open)"
+  },
+  {
+    "name": "a broken set is asked all the same",
+    "file": "cases.b",
+    "find": "  broken = findings(all)\n  if not is_empty(broken)",
+    "replace": "  broken = findings(all)\n  if false"
+  },
+  {
+    "name": "pages that mislead are called of no use",
+    "file": "cases.b",
+    "find": "elsif share(with_) < share(without)",
+    "replace": "elsif false"
+  },
+  {
+    "name": "what is known without the pages counts for them",
+    "file": "cases.b",
+    "find": "elsif share(without) == 1",
+    "replace": "elsif false"
+  },
+  {
+    "name": "an ended case is asked",
+    "file": "cases.b",
+    "find": "        reject(ended?, s[:cases]),\n        fn(c)\n          map(",
+    "replace": "        s[:cases],\n        fn(c)\n          map("
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "name": "a second checkout is counted",
+    "file": "score.b",
+    "find": "has(d) and (world.main)(d)",
+    "replace": "has(d)"
+  },
+  {
+    "name": "what ended is counted",
+    "file": "score.b",
+    "find": "sum + size(reject(ended?, held))",
+    "replace": "sum + size(held)"
+  },
+  {
+    "name": "a list that is worked out counts for nothing",
+    "file": "score.b",
+    "find": "          if held.nil?\n            sum + 1",
+    "replace": "          if held.nil?\n            sum"
+  },
+  {
+    "name": "the whole ones come first",
+    "file": "score.b",
+    "find": "sort_stable_by(parts_of, rows)",
+    "replace": "sort_stable_by((r) -> 0 - parts_of(r), rows)"
+  },
+  {
+    "name": "a project that cannot be read is hidden",
+    "file": "score.b",
+    "find": "broken = filter((b) -> b != nil, map((r) -> r[:broken], read))",
+    "replace": "broken = []"
+  },
+  {
+    "name": "a belief that has no place to ask is not told",
+    "file": "score.b",
+    "find": "if row[:falsifiable] > row[:probed]",
+    "replace": "if false"
+  },
+  {
+    "name": "a choice without another way is not told",
+    "file": "score.b",
+    "find": "if row[:bare] > 0",
+    "replace": "if false"
+  },
+  {
+    "name": "an old record is not told",
+    "file": "score.b",
+    "find": "if row[:old] > 0",
+    "replace": "if false"
+  }
+]

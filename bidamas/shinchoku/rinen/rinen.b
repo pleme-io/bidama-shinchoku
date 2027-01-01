@@ -13,7 +13,7 @@ beliefs it `serves` as `NAME:ID`.
     version_of({was: [{says: "old"}]}) #=> 2
 """
 
-use("gurafu", %i[cycle_text graph])
+use("gurafu", %i[cycle_text graph nodes reachable])
 use("hikisuu", [:outcome])
 use("hizuke", %i[days_between is_valid_date rfc3339_of_ms])
 use("junjo", [:sort_stable_by])
@@ -40,18 +40,29 @@ use(
 
 use("ronri", [:every])
 use("settei", [:merge])
-use("shinchoku/genjou", %i[ask reading?])
+use("shinchoku/genjou", %i[ask errs fake reading? says])
 
 use(
   "shinchoku/road",
-  %i[heading loops_of name_of page_path table_cell twice value_of]
+  %i[
+    heading
+    loops_of
+    name_of
+    page_path
+    proof_kind
+    proof_problem
+    proof_reading
+    table_cell
+    twice
+    value_of
+  ]
 )
 
 use("shuugou", [:unique])
 
 COMMON = %i[id says because since seen rests was ended]
 
-FIELDS = {beliefs: %i[stands falls], words: %i[also apart held]}
+FIELDS = {beliefs: %i[stands falls probe instead], words: %i[also apart held]}
 
 NEEDED = %i[id says because since seen]
 
@@ -161,7 +172,15 @@ entry: a record as the philosophy knows it: its kind, its key, and the record as
 """
 def entry(name, kind, record)
   merge(
-    {says: "", because: "", stands: "", falls: "", held: "", apart: ""},
+    {
+      says: "",
+      because: "",
+      stands: "",
+      falls: "",
+      probe: "",
+      held: "",
+      apart: ""
+    },
     merge(
       record,
       {
@@ -180,6 +199,7 @@ def entry(name, kind, record)
         ),
         was: listed(record, :was),
         also: listed(record, :also),
+        instead: listed(record, :instead),
         record:
       }
     )
@@ -278,11 +298,11 @@ def lock_path(path)
 end
 
 @doc """
-host: the world of this machine: genjou's, with the clock, the files under a directory and how to write one.
+host: the world of this machine: the road's, with the day and the files under a directory.
 """
 def host()
   merge(
-    shinchoku::genjou::host,
+    shinchoku::road::host,
     {
       today: take_day(rfc3339_of_ms(now_ms)),
       tree: fn(dir)
@@ -291,8 +311,7 @@ def host()
         else
           []
         end
-      end,
-      write: (path, text) -> write_file(path, text)
+      end
     }
   )
 end
@@ -429,7 +448,7 @@ end}"
       (k) -> "`#{to_s(k)}` is not a list",
       filter(
         (k) -> get(r, k) != nil and not list?(get(r, k)),
-        %i[rests was also]
+        %i[rests was also instead]
       )
     ),
     if e[:kind] == :beliefs and
@@ -445,8 +464,50 @@ end}"
       ["it has no `falls`: what would show that it is wrong"]
     else
       []
-    end
+    end,
+    instead_findings(e),
+    probe_findings(e)
   )
+end
+
+@doc """
+instead_findings: a way that was turned down without saying which one or why.
+
+    instead_findings({instead: [{what: "a pot", why: "it cools"}]}) #=> []
+    instead_findings({instead: ["a pot"]}) #=> ["`instead` holds records of `what` was turned down and `why`"]
+"""
+def instead_findings(e)
+  whole = fn(w)
+    map?(w) and every((k) -> not is_blank(to_s(get(w, k))), %i[what why])
+  end
+  if every(whole, e[:instead])
+    []
+  else
+    ["`instead` holds records of `what` was turned down and `why`"]
+  end
+end
+
+@doc """
+probe_findings: why a probe cannot be read: nothing says what it looks for, it has no known form, or it asks for a person's word.
+
+    probe_findings({probe: "", falls: ""}) #=> []
+    size(probe_findings({probe: "look it is warm", falls: "it is cold"})) #=> 1
+"""
+def probe_findings(e)
+  if is_blank(to_s(e[:probe]))
+    []
+  elsif is_blank(to_s(e[:falls]))
+    ["it has a `probe` and no `falls` to say what the probe looks for"]
+  elsif member?(proof_kind(e[:probe]), %w[look yes])
+    ["`probe` asks a source, `test REPO NAME` or a target; no person's word"]
+  else
+    problem = proof_problem(e[:probe])
+    if problem.nil?
+      []
+    else
+      ["`probe`: #{problem}"]
+    end
+  end
 end
 
 @doc """
@@ -751,7 +812,7 @@ def flat_strings(form)
 end
 
 @doc """
-served_by: every promise, debt and step of the project around the files that serves a belief, each with its file.
+served_by: every promise, debt, step and case of the project around the files that serves a belief, each with its file.
 """
 def served_by(world, all)
   roots = unique(map((p) -> path_dirname(path_dirname(p[:path])), all))
@@ -759,7 +820,7 @@ def served_by(world, all)
     roots,
     fn(root)
       flat_map(
-        %w[spec roadmap],
+        %w[spec roadmap cases],
         fn(d)
           filter((f) -> ends_with?(f, ".b"), (world.tree)(path_join(root, d)))
         end
@@ -916,6 +977,48 @@ def dates(e)
 end
 
 @doc """
+probed: the standing beliefs that say where they can be asked.
+
+    probed([{probe: ""}]) #=> []
+"""
+def probed(entries)
+  reject((e) -> is_blank(to_s(e[:probe])) or ended?(e), entries)
+end
+
+@doc """
+turned_down: the part of the page with the ways that were not taken, none when no belief names one.
+
+    turned_down([{id: "a", instead: []}]) #=> []
+"""
+def turned_down(beliefs)
+  rows = flat_map(
+    beliefs,
+    fn(e)
+      map(
+        fn(w)
+          "| #{table_cell(w[:what], 120)} | #{table_cell(w[:why], 200)} | #{to_s(e[:id])} |"
+        end,
+        e[:instead]
+      )
+    end
+  )
+  if is_empty(rows)
+    []
+  else
+    append(
+      [
+        "## What we turned down",
+        "",
+        "| not this | because | we chose |",
+        "|---|---|---|"
+      ],
+      rows,
+      [""]
+    )
+  end
+end
+
+@doc """
 page: the page of a philosophy: a drawing, the beliefs, the words, how they changed and what ended.
 """
 def page(p)
@@ -941,20 +1044,35 @@ def page(p)
           [
             "## What we believe",
             "",
-            join(map((s) -> "#{mark(s)} #{mark_word(s)}", STANDS), " · "),
+            join(
+              append(
+                map((s) -> "#{mark(s)} #{mark_word(s)}", STANDS),
+                if is_empty(probed(beliefs))
+                  []
+                else
+                  ["🔎 asked at its source"]
+                end
+              ),
+              " · "
+            ),
             "",
             "| | belief | says | because | falls when | |",
             "|---|---|---|---|---|---|"
           ],
           map(
             fn(e)
-              "| #{mark(e[:stands])} | **#{to_s(e[:id])}** | #{table_cell(e[:says], 200)} | #{table_cell(e[:because], 220)} | #{table_cell(e[:falls], 140)} | #{dates(e)} |"
+              "| #{mark(e[:stands])} | **#{to_s(e[:id])}** | #{table_cell(e[:says], 200)} | #{table_cell(e[:because], 220)} | #{if is_empty(probed([e]))
+  ""
+else
+  "🔎 "
+end}#{table_cell(e[:falls], 140)} | #{dates(e)} |"
             end,
             beliefs
           ),
           [""]
         )
       end,
+      turned_down(beliefs),
       if is_empty(held)
         []
       else
@@ -1106,6 +1224,14 @@ def show_text(e, entries, served)
       end
     ],
     ["falls when", e[:falls]],
+    ["asked at", e[:probe]],
+    [
+      "instead of",
+      join(
+        map((w) -> "#{to_s(w[:what])} (#{to_s(w[:why])})", e[:instead]),
+        "; "
+      )
+    ],
     ["not", e[:apart]],
     ["held by", e[:held]],
     ["also", join(map(to_s, e[:also]), ", ")],
@@ -1213,6 +1339,96 @@ def old(world, all, days)
 end
 
 @doc """
+leaning: the standing records that rest on a record, straight or through others.
+
+    map((e) -> e[:key], leaning([{key: "a", rests: []}, {key: "b", rests: ["a"]}, {key: "c", rests: ["b"]}], "a")) #=> ["b", "c"]
+"""
+def leaning(entries, key)
+  standing = reject(ended?, entries)
+  g = graph(flat_map(standing, (e) -> map((r) -> [e[:key], r], e[:rests])), {})
+  filter(
+    fn(e)
+      member?(e[:key], nodes(g)) and
+        e[:key] != key and
+        member?(key, reachable(g, e[:key]))
+    end,
+    standing
+  )
+end
+
+@doc """
+asked: each standing belief with a probe asked at its source. One that no longer holds names every record that leans on it and everything that serves one of them, since those rest on it too.
+"""
+def asked(world, all)
+  entries = entries_of(all)
+  beliefs = filter((e) -> e[:kind] == :beliefs and not ended?(e), entries)
+  served = served_by(world, all)
+  read = map(
+    (e) -> [e, proof_reading(world, {proof: to_s(e[:probe])})],
+    probed(beliefs)
+  )
+  state = (r) -> second(r)[:verdict]
+  fell = filter((r) -> state(r) == :pending or state(r) == :failed, read)
+  dark = filter((r) -> state(r) == :unknown, read)
+  {
+    status: if not is_empty(fell)
+      1
+    elsif not is_empty(dark)
+      2
+    else
+      0
+    end,
+    line: join(
+      append(
+        map((r) -> fallen_text(first(r), second(r), entries, served), fell),
+        map((r) -> "❔ #{first(r)[:key]}: not known: #{second(r)[:why]}", dark),
+        map(
+          (r) -> "✅ #{first(r)[:key]}: #{second(r)[:why]}",
+          filter((r) -> state(r) == :done, read)
+        ),
+        [
+          "#{to_s(size(read))} of #{to_s(size(beliefs))} beliefs say where to ask; #{to_s(size(fell))} no longer hold, #{to_s(size(dark))} not known"
+        ]
+      ),
+      line_break
+    )
+  }
+end
+
+@doc """
+fallen_text: the lines for a belief that no longer holds: what was seen, what leans on it, what serves them.
+"""
+def fallen_text(e, reading, entries, served)
+  over = map((o) -> o[:key], leaning(entries, e[:key]))
+  used = unique(
+    map(
+      (s) -> s[:by],
+      filter((s) -> member?(s[:key], append([e[:key]], over)), served)
+    )
+  )
+  join(
+    append(
+      [
+        "❌ #{e[:key]} no longer holds: #{e[:says]}",
+        "   falls when: #{e[:falls]}",
+        "   seen now: #{reading[:why]}"
+      ],
+      if is_empty(over)
+        []
+      else
+        ["   leans on it: #{join(over, ", ")}"]
+      end,
+      if is_empty(used)
+        []
+      else
+        ["   serves it: #{join(used, ", ")}"]
+      end
+    ),
+    line_break
+  )
+end
+
+@doc """
 verb_line: the words each verb takes, or nil for another verb.
 
     verb_line("walk") #=> nil
@@ -1221,6 +1437,11 @@ def verb_line(verb)
   files = {name: :files, many: true, about: "a philosophy, FILE.b"}
   get(
     {
+      "ask" => {
+        name: "shinchoku why ask",
+        about: "each belief with a probe asked at its source: exit 1 when one no longer holds, 2 when one is not known",
+        positional: [files]
+      },
       "show" => {
         name: "shinchoku why show",
         about: "one belief or word whole: its history, what it carries, what serves it",
@@ -1262,6 +1483,7 @@ def usage()
       "usage: shinchoku why show ID FILE...",
       "       shinchoku why changed [--since DAY] FILE...",
       "       shinchoku why old [--days N] FILE...",
+      "       shinchoku why ask FILE...",
       "       shinchoku why check FILE...",
       "       shinchoku why render FILE [--check]"
     ]
@@ -1282,6 +1504,8 @@ def answer(world, verb, opts)
       changed(all, opts[:since])
     elsif verb == "old"
       old(world, all, opts[:days])
+    elsif verb == "ask"
+      asked(world, all)
     else
       check(world, all)
     end
@@ -2026,4 +2250,175 @@ end
 
 test "mark"
   assert mark("measured") == "🟢"
+end
+
+test "a probe is asked at its source, and a belief that fell names all that leans on it and serves it", {
+  kind: :integration,
+  allow: %i[clock environment filesystem process]
+}
+  w = project(
+    [
+      [
+        "tea.b",
+        philosophy_text(
+          "tea",
+          [
+            belief_text("warm", ", probe: \"sql:select warm\""),
+            belief_text("slow", ", rests: [\"warm\"]"),
+            belief_text("late", ", rests: [\"slow\"]"),
+            belief_text("cheap", ", probe: \"sql:select cheap\""),
+            belief_text("far", ", probe: \"sql:select far\"")
+          ],
+          [record_text("cup", "")]
+        )
+      ]
+    ],
+    [
+      [
+        "spec/shiyou/shiyou.b",
+        unlines(
+          [
+            "def promises()",
+            "  [{name: \"the last guest is served\", serves: [\"tea:late\"]}]",
+            "end"
+          ]
+        )
+      ]
+    ]
+  )
+  asked_with = fn(rows)
+    played = fake(rows)
+    on_why(
+      merge(
+        w,
+        {
+          run: fn(ms, argv)
+            if first(argv) == self_exe
+              exec_within(ms, *argv)
+            else
+              (played.run)(ms, argv)
+            end
+          end
+        }
+      ),
+      %w[ask tea.b]
+    )
+  end
+  o = asked_with(
+    [
+      ["select warm", [says("false|3 of 12 cups")]],
+      ["select cheap", [says("true")]],
+      ["select far", [says("null|2 cups, 20 wanted")]]
+    ]
+  )
+  assert o[:status] == 1
+  assert includes(o[:line], "❌ tea:warm no longer holds: warm is so")
+  assert includes(o[:line], "falls when: warm is not so")
+  assert includes(o[:line], "seen now: the query answers false: 3 of 12 cups")
+  assert includes(o[:line], "leans on it: tea:slow, tea:late")
+  assert includes(
+    o[:line],
+    "serves it: shiyou/shiyou.b the last guest is served"
+  )
+  assert includes(o[:line], "✅ tea:cheap")
+  assert includes(
+    o[:line],
+    "❔ tea:far: not known: the query answers neither true nor false: 2 cups, 20 wanted"
+  )
+  assert includes(
+    o[:line],
+    "3 of 5 beliefs say where to ask; 1 no longer hold, 1 not known"
+  )
+  dark = asked_with(
+    [
+      ["select warm", [says("true")]],
+      ["select cheap", [says("true")]],
+      ["select far", [errs(1, "no such table")]]
+    ]
+  )
+  assert dark[:status] == 2
+  assert includes(dark[:line], "❔ tea:far: not known: no such table")
+  assert asked_with([["select", [says("true")]]])[:status] == 0
+  alone = asked_with(
+    [["select cheap", [says("false")]], ["select", [says("true")]]]
+  )
+  assert alone[:status] == 1
+  assert includes(alone[:line], "❌ tea:cheap no longer holds")
+  assert not includes(alone[:line], "leans on it")
+  assert not includes(alone[:line], "serves it")
+end
+
+test "a probe has a known form and a `falls` to look for, and asks no person", {
+  kind: :integration,
+  allow: %i[clock environment filesystem process]
+}
+  said = (rest) -> judged([belief_text("warm", rest)], [])
+  assert said(", probe: \"sql:select true\"")[:status] == 0
+  assert includes(
+    said(", probe: \"look it is warm\"")[:line],
+    "no person's word"
+  )
+  assert includes(
+    said(", probe: \"sql:drop table a\"")[:line],
+    "does not read as sql:SELECT ..."
+  )
+  chosen = judged(
+    [record_text("slow", "stands: \"chosen\", probe: \"sql:select true\"")],
+    []
+  )
+  assert chosen[:status] == 1
+  assert includes(chosen[:line], "no `falls` to say what the probe looks for")
+end
+
+test "what was turned down stands on the page with its reason, and one without a reason is refused", {
+  kind: :integration,
+  allow: %i[clock environment filesystem process]
+}
+  w = project(
+    [
+      [
+        "tea.b",
+        philosophy_text(
+          "tea",
+          [
+            belief_text(
+              "warm",
+              ", probe: \"sql:select true\", instead: [{what: \"a pot for all\", why: \"it is cold for the last guest\"}]"
+            ),
+            belief_text("slow", "")
+          ],
+          []
+        )
+      ]
+    ],
+    []
+  )
+  on_why(w, %w[render tea.b])
+  text = read_file(path_join(w.dir, "philosophy/tea.md"))
+  assert includes(
+    text,
+    "| a pot for all | it is cold for the last guest | warm |"
+  )
+  assert includes(text, "🔎 asked at its source")
+  assert includes(text, "| 🔎 warm is not so |")
+  assert includes(text, "| slow is not so |")
+  assert on_why(w, %w[check tea.b])[:status] == 0
+  assert includes(
+    on_why(w, %w[show warm tea.b])[:line],
+    "instead of: a pot for all (it is cold for the last guest)"
+  )
+  bare = judged([belief_text("warm", ", instead: [{what: \"a pot\"}]")], [])
+  assert bare[:status] == 1
+  assert includes(
+    bare[:line],
+    "`instead` holds records of `what` was turned down and `why`"
+  )
+  plain = project(
+    [["tea.b", philosophy_text("tea", [belief_text("warm", "")], [])]],
+    []
+  )
+  on_why(plain, %w[render tea.b])
+  old_page = read_file(path_join(plain.dir, "philosophy/tea.md"))
+  assert not includes(old_page, "🔎")
+  assert not includes(old_page, "turned down")
 end
