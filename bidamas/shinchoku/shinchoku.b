@@ -13,7 +13,9 @@ thing is so at its source, asked once or until it is settled. The level
 `shinchoku/road` holds the verb `road`: the next step of a wish, worked out
 from proofs. `shinchoku/rinen` holds `why`: what a project believes and the
 words it thinks in. `shinchoku/cases` holds `cases`: whether what is written
-down helps. `shinchoku/score` holds `score`: how whole all of that is.
+down helps. `shinchoku/pages` holds `pages`: which written pages are owed a
+look, by their dates and the code they watch. `shinchoku/score` holds `score`:
+how whole all of that is.
 
     progress([sample(0, 2100), sample(40000, 2140)], 40) #=> {verdict: "moving", rate: 1}
 """
@@ -25,6 +27,7 @@ use("settei", %i[env_of no_env resolve])
 use("shinchoku/cases")
 use("shinchoku/genjou")
 use("shinchoku/notice")
+use("shinchoku/pages")
 use("shinchoku/road")
 use("shinchoku/score")
 use("shinchoku/tokens")
@@ -499,6 +502,7 @@ def usage()
       "       shinchoku road next|show|check|render ... (alone it lists its words)",
       "       shinchoku why show|changed|old|ask|check|render ... (alone it lists its words)",
       "       shinchoku cases check|show|results|ask|render ... (alone it lists its words)",
+      "       shinchoku pages check|next|checked|mend|record|debts|fleet [--dir DIR] ...",
       "       shinchoku score [--days N] DIRECTORY...",
       "       shinchoku tokens [--days N] [--session TEXT] [--full | --json]",
       "       shinchoku notice (a PostToolUse hook: the event on stdin)",
@@ -579,7 +583,7 @@ def say(o)
 end
 
 @doc """
-level_door: the answer of the level whose verb the line begins with (road, why, cases, score, tokens, notice, wait, state), or nil when none does.
+level_door: the answer of the level whose verb the line begins with (road, why, cases, pages, score, tokens, notice, wait, state), or nil when none does.
 
     level_door(["progress"]) #=> nil
 """
@@ -591,6 +595,8 @@ def level_door(args)
     shinchoku::rinen::door(shinchoku::rinen::host, rest(args))
   elsif verb == "cases"
     shinchoku::cases::door(shinchoku::cases::host, rest(args))
+  elsif verb == "pages"
+    shinchoku::pages::door(shinchoku::pages::host, rest(args))
   elsif verb == "score"
     shinchoku::score::door(shinchoku::score::host, rest(args))
   elsif verb == "tokens"
@@ -862,6 +868,7 @@ test "each verb reaches its own level, and any other none", {
   assert contains?(level_door(["why"])[:err], "shinchoku why show")
   assert contains?(level_door(["cases"])[:err], "shinchoku cases check")
   assert contains?(level_door(["score"])[:err], "shinchoku score")
+  assert contains?(level_door(["pages"])[:err], "shinchoku pages")
   assert contains?(level_door(%w[wait podd:1])[:err], "podd:1 names no kind")
   assert contains?(level_door(%w[state podd:1])[:err], "podd:1 names no kind")
   assert level_door(["progress"]).nil?

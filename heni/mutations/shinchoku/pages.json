@@ -1,0 +1,170 @@
+[
+  {
+    "name": "a seal is not compared",
+    "file": "pages.b",
+    "find": "elsif key_of(page, \"seal\") != seal_of(shop, names)",
+    "replace": "elsif false"
+  },
+  {
+    "name": "a new layout of the watched code is a change",
+    "file": "pages.b",
+    "find": "join(reject(is_blank, map(squish, held)), line_break)",
+    "replace": "join(held, line_break)"
+  },
+  {
+    "name": "a page asks at twice its days only",
+    "file": "pages.b",
+    "find": "if past > span\n",
+    "replace": "if past > 2 * span\n"
+  },
+  {
+    "name": "a page that is late is only asked for",
+    "file": "pages.b",
+    "find": "if past > 2 * span\n            :late",
+    "replace": "if past > 9999\n            :late"
+  },
+  {
+    "name": "a page that is asked for counts as owed",
+    "file": "pages.b",
+    "find": "count_where((o) -> o[:rule] != :due, p[:owes])",
+    "replace": "count_where((_o) -> true, p[:owes])"
+  },
+  {
+    "name": "what may be owed does not fall",
+    "file": "pages.b",
+    "find": "terms[:start] - terms[:pays] * weeks",
+    "replace": "terms[:start]"
+  },
+  {
+    "name": "a week too early",
+    "file": "pages.b",
+    "find": "days_since(terms[:since], today), 7)",
+    "replace": "days_since(terms[:since], today), 6)"
+  },
+  {
+    "name": "a payment need not be written",
+    "file": "pages.b",
+    "find": "    if is_empty(paid)\n",
+    "replace": "    if true\n"
+  },
+  {
+    "name": "an idle leave is not told",
+    "file": "pages.b",
+    "find": "      idle_excepts(shop)\n",
+    "replace": "      []\n"
+  },
+  {
+    "name": "a leave spares every page",
+    "file": "pages.b",
+    "find": "filter((x) -> x[:page] == page[:path], shop[:excepts])",
+    "replace": "shop[:excepts]"
+  },
+  {
+    "name": "any number of pages at once",
+    "file": "pages.b",
+    "find": "if size(opts[:pages]) > AT_ONCE",
+    "replace": "if false"
+  },
+  {
+    "name": "a page that names what is gone holds",
+    "file": "pages.b",
+    "find": "elsif not is_empty(dead)\n",
+    "replace": "elsif false\n"
+  },
+  {
+    "name": "names in blocks of code are read",
+    "file": "pages.b",
+    "find": "        if fence?(line)\n",
+    "replace": "        if false\n"
+  },
+  {
+    "name": "a link out of the project is read",
+    "file": "pages.b",
+    "find": "    reject(outside?, link_targets(without_spans(line)))",
+    "replace": "    link_targets(without_spans(line))"
+  },
+  {
+    "name": "the last line break is a line",
+    "file": "pages.b",
+    "find": "n = size(lines(text_at(shop, path) or \"\"))",
+    "replace": "n = size(split(text_at(shop, path) or \"\", line_break))"
+  },
+  {
+    "name": "a name held by two neighbours is guessed",
+    "file": "pages.b",
+    "find": "if size(has) == 1\n",
+    "replace": "if size(has) > 0\n"
+  },
+  {
+    "name": "a small repair is a reading",
+    "file": "pages.b",
+    "find": "* 10 >= lines_now",
+    "replace": "* 1000 >= lines_now"
+  },
+  {
+    "name": "a rendered page is judged",
+    "file": "pages.b",
+    "find": "  if rendered?(page, shop[:files], shop[:written])\n",
+    "replace": "  if false\n"
+  },
+  {
+    "name": "more is written without a reason",
+    "file": "pages.b",
+    "find": "elsif not is_empty(more) and is_blank(opts[:receipt])",
+    "replace": "elsif false"
+  },
+  {
+    "name": "a placeholder is a file",
+    "file": "pages.b",
+    "find": "member?(before_first(p, \".\"), PLACES)",
+    "replace": "false"
+  },
+  {
+    "name": "the reader's own file is ours",
+    "file": "pages.b",
+    "find": "not member?(kind_of(page), %w[tutorial howto]) or",
+    "replace": "true or"
+  },
+  {
+    "name": "a sentence past its day holds",
+    "file": "pages.b",
+    "find": "elsif earlier?(said, shop[:today])\n            [found(:dead",
+    "replace": "elsif false\n            [found(:dead"
+  },
+  {
+    "name": "a page of history is judged by its names",
+    "file": "pages.b",
+    "find": "    if asks_nothing?(page)\n",
+    "replace": "    if false\n"
+  },
+  {
+    "name": "the front door needs a header",
+    "file": "pages.b",
+    "find": "elsif bare?(page[:path])\n",
+    "replace": "elsif false\n"
+  },
+  {
+    "name": "a check that is not there holds a page",
+    "file": "pages.b",
+    "find": "if any?((t) -> named_check?(t, held), shop[:checks])",
+    "replace": "if true"
+  },
+  {
+    "name": "the section runs to the end of the page",
+    "file": "pages.b",
+    "find": "k > 0 and k <= depth",
+    "replace": "false"
+  },
+  {
+    "name": "a project past what it may owe is no alarm",
+    "file": "pages.b",
+    "find": "any?((r) -> r[:past] > 0, read)",
+    "replace": "false"
+  },
+  {
+    "name": "the page whose code moved does not come first",
+    "file": "pages.b",
+    "find": "first(sort_stable_by(rank, sort_stable_by(",
+    "replace": "first(sort_stable_by((_p) -> 0, sort_stable_by("
+  }
+]

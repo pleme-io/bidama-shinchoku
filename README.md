@@ -168,6 +168,52 @@ The judge is code. Before it may judge, it must pass `right` and refuse `wrong`;
 
 `shinchoku score DIRECTORY...` counts the four parts of a project (`philosophy/`, `spec/shiyou`, `roadmap/`, `cases/`) and says what is missing; over a directory of projects it is a table, the least whole first. It asks no model and no network. It says how much there is and how old it is, never that it is right.
 
+## Pages
+
+Documentation that code holds (level `shinchoku/pages`). Every page says in its header when it was last checked and what it watches; the check reads that, compares, and refuses. It asks no model and no network.
+
+```
+the code a page watches moves -> the change is refused -> read the page -> shinchoku pages checked PAGE
+a name leads nowhere          -> the change is refused -> name what is there now
+a page is old                 -> `next` shows it, nobody is stopped; at twice its days it owes a look
+what is still owed            -> is written in a ledger that only shrinks, a part of it every week
+```
+
+```
+shinchoku pages check                                   # the verdict, for a build
+shinchoku pages next                                    # one page, and what to do
+shinchoku pages checked docs/A.md --watch src/a.rs#run  # I read it today and it holds
+shinchoku pages mend --beside ~/code/me/tea-            # names that moved, without a reader
+shinchoku pages start                                   # first days, from git
+shinchoku pages record --receipt "first-measure: as found"
+shinchoku pages debts --lines
+shinchoku pages fleet --dir ~/code/me                   # every project in one table
+```
+
+| Header | Says |
+|---|---|
+| `kind` | `tutorial`, `howto`, `reference`, `explanation`; `decision` and `receipt` are records of their day and are never asked again |
+| `checked` | the day somebody compared the page with what it describes; `start` writes the day a tenth of it was last written at once |
+| `watches` | `FILE`, `FILE#NAME` (that definition only), `PAGE.md#heading`, or a directory (the names in it), with a comma between them |
+| `seal` | the digest of what it watches, without its layout; written by `checked` |
+| `held` | the check of this project that runs the page, in place of the three above |
+| `every` | its own days; without it 90, and 180 for an explanation |
+| `source` | what writes the page; then its source is judged and not the page |
+
+| Owed | When | Stops a change |
+|---|---|---|
+| 🔴 `changed` | what it watches is not what was sealed | always |
+| 🔴 `dead` | a path, a line, a link, a heading, a watched thing or a check is not there; a sentence marked `<!-- until 2027-03-01 -->` is past its day | when it is more than the ledger says |
+| 🟠 `header`, `watch` | no kind, no day, or a reference or how-to that watches nothing | when it is more than the ledger says |
+| 🟠 `late` | past twice its days | when it is more than may be owed today |
+| 🟡 `due` | past its days | never |
+
+The ledger is `docs/pages.baseline`, in the form of `hadome`. Its first line is the pace: `# pays: 6 a week, from 65 on 2027-01-01`. Less is always written and has to be; more needs `--receipt "KIND: WHY"`. `# except: PAGE \`NAME\` because WHY` lets one name stand and is refused when nobody needs it; `# leaves: PATH because WHY` leaves files out that are no documentation.
+
+"Today" is a flag. A build gives it the day of the commit, so an old commit answers tomorrow what it answered today.
+
+Two things it does not know: whether the reader read, and whether a sentence with no name in it is still true. So `checked` takes at most ten pages at once, and [cases](#cases) ask whether the page teaches.
+
 ## Tokens
 
 What work with a model cost, and the waste in it, read from the transcripts of Claude Code by rule, without a model (level `shinchoku/tokens`). The price is in units of one fresh input token.
