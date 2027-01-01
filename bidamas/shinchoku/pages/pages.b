@@ -897,7 +897,7 @@ def until_findings(shop, page)
 end
 
 @doc """
-day_findings: whether the days of a page are over: then it asks for a look, and past twice its days it owes one. Without a day of today nothing is said.
+day_findings: whether the days of a page are over: then it asks for a look. Past twice its days it owes one, unless it watches something: then the seal speaks for it, and its age only asks. Without a day of today nothing is said.
 """
 def day_findings(shop, page)
   checked = key_of(page, "checked") or key_of(page, "updated")
@@ -914,7 +914,7 @@ def day_findings(shop, page)
     if past > span
       [
         found(
-          if past > 2 * span
+          if past > 2 * span and key_of(page, "watches").nil?
             :late
           else
             :due
@@ -2548,6 +2548,28 @@ test "a page whose days are over is asked for and stops nobody; past twice its d
   )
   assert on_pages(at("2026-03-01"), %w[check --today none])[:status] == 0
   assert on_pages(at("2026-03-01"), %w[check --today 2026-04-01])[:status] == 0
+end
+
+test "a page that watches what has not moved only asks, however old; one that watches nothing owes a look"
+  w = tea(
+    {
+      "docs/TEA.md" => replace(
+        good_page,
+        "checked: 2027-02-20",
+        join_lines(["checked: 2027-02-20", "watches: src/pour.rs"])
+      ),
+      "docs/pages.baseline" => unlines(
+        ["# pays: 1 a week, from 0 on 2027-02-01"]
+      )
+    }
+  )
+  assert on_pages(w, %w[checked docs/TEA.md])[:status] == 0
+  later = on_pages(w, %w[check --today 2029-03-01])
+  assert later[:status] == 0
+  assert contains?(
+    on_pages(w, %w[debts --lines --today 2029-03-01])[:line],
+    "docs/TEA.md:1\tdue\twas checked"
+  )
 end
 
 def two_dead()

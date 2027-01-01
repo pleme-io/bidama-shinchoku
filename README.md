@@ -205,7 +205,7 @@ shinchoku pages fleet --dir ~/code/me                   # every project in one t
 | 🔴 `changed` | what it watches is not what was sealed | always |
 | 🔴 `dead` | a path, a line, a link, a heading, a watched thing or a check is not there; a sentence marked `<!-- until 2027-03-01 -->` is past its day | when it is more than the ledger says |
 | 🟠 `header`, `watch` | no kind, no day, or a reference or how-to that watches nothing | when it is more than the ledger says |
-| 🟠 `late` | past twice its days | when it is more than may be owed today |
+| 🟠 `late` | past twice its days, and it watches nothing that could speak for it | when it is more than may be owed today |
 | 🟡 `due` | past its days | never |
 
 The ledger is `docs/pages.baseline`, in the form of `hadome`. Its first line is the pace: `# pays: 6 a week, from 65 on 2027-01-01`. Less is always written and has to be; more needs `--receipt "KIND: WHY"`. `# except: PAGE \`NAME\` because WHY` lets one name stand and is refused when nobody needs it; `# leaves: PATH because WHY` leaves files out that are no documentation.

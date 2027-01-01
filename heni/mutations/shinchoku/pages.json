@@ -20,8 +20,14 @@
   {
     "name": "a page that is late is only asked for",
     "file": "pages.b",
-    "find": "if past > 2 * span\n            :late",
-    "replace": "if past > 9999\n            :late"
+    "find": "if past > 2 * span and",
+    "replace": "if past > 9999 and"
+  },
+  {
+    "name": "a page that watches is late like any other",
+    "file": "pages.b",
+    "find": "2 * span and key_of(page, \"watches\").nil?",
+    "replace": "2 * span"
   },
   {
     "name": "a page that is asked for counts as owed",
