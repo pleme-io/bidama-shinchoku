@@ -232,5 +232,11 @@
     "file": "pages.b",
     "find": "              key_of(page, \"watches\").nil? and\n              key_of(page, \"lists\").nil?\n",
     "replace": "              key_of(page, \"watches\").nil?\n"
+  },
+  {
+    "name": "a ledger at the root is lost when docs appears",
+    "file": "pages.b",
+    "find": "  if not is_empty(there)\n",
+    "replace": "  if false\n"
   }
 ]

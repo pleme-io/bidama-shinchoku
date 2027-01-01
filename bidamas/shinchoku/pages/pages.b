@@ -1231,7 +1231,10 @@ end
 ledger_path: where a project keeps what it still owes.
 """
 def ledger_path(shop)
-  if known?(shop[:dirs], "docs")
+  there = filter((l) -> known?(shop[:files], l), LEDGERS)
+  if not is_empty(there)
+    first(there)
+  elsif known?(shop[:dirs], "docs")
     first(LEDGERS)
   else
     last(LEDGERS)
@@ -3070,6 +3073,15 @@ test "many projects are one table, the furthest past what it may owe first"
   behind = door(w, %w[fleet --dir . --today 2027-03-16])
   assert behind[:status] == 1
   assert contains?(behind[:line], "| tea | 2 | 2 | 0 | 1 | ❌ 2 past |")
+end
+
+test "a ledger written before there was a docs directory is still the ledger"
+  first_ = tea(two_dead)
+  on_pages(first_, ["record", "--receipt", "first-measure: as found"])
+  w = tea(merge(two_dead, {"pages.baseline" => ledger_of(first_)}))
+  assert on_pages(w, ["check"])[:status] == 0
+  assert contains?(on_pages(w, ["record"])[:line], "written: pages.baseline")
+  assert ledger_of(w).nil?
 end
 
 test "a project without a ledger is counted, and measured only when asked"
