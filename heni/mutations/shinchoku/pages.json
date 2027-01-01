@@ -24,12 +24,6 @@
     "replace": "if past > 9999 and"
   },
   {
-    "name": "a page that watches is late like any other",
-    "file": "pages.b",
-    "find": "2 * span and key_of(page, \"watches\").nil?",
-    "replace": "2 * span"
-  },
-  {
     "name": "a page that is asked for counts as owed",
     "file": "pages.b",
     "find": "count_where((o) -> o[:rule] != :due, p[:owes])",
@@ -238,5 +232,17 @@
     "file": "pages.b",
     "find": "  if not is_empty(there)\n",
     "replace": "  if false\n"
+  },
+  {
+    "name": "a mark shown as code is read as one",
+    "file": "pages.b",
+    "find": "        line = without_spans(second(n))\n        if includes(line, \"<!-- until \")",
+    "replace": "        line = second(n)\n        if includes(line, \"<!-- until \")"
+  },
+  {
+    "name": "a page that watches is late like any other",
+    "file": "pages.b",
+    "find": "              key_of(page, \"watches\").nil? and\n",
+    "replace": ""
   }
 ]

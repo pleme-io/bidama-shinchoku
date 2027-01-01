@@ -15,6 +15,7 @@ are over.
     kind_of({keys: {"kind" => "how-to"}}) #=> "howto"
 """
 
+use("bunsho", [:anchor_of])
 use("hadome", %i[failures measurement orphans parse receipt_refusal shrunk])
 use("hikisuu", [:outcome])
 use("junjo", [:sort_stable_by])
@@ -462,35 +463,7 @@ anchor: the address of a heading on its page, as GitHub and mdBook write it.
     anchor("## The `road`, in brief") #=> "the-road-in-brief"
 """
 def anchor(line)
-  text = lower(trim(drop_hashes(trim(line))))
-  join(
-    map(
-      fn(c)
-        if c == " "
-          "-"
-        else
-          c
-        end
-      end,
-      filter(
-        fn(c)
-          is_alnum(c) or
-            includes(" -_", c) or
-            moji::size(c) > 1 or
-            not ascii?(c)
-        end,
-        chars(replace(text, "`", ""))
-      )
-    ),
-    ""
-  )
-end
-
-def ascii?(c)
-  includes(
-    " !\"#$%&'()*+,-./0123456789:;<=>?@[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~",
-    c
-  )
+  anchor_of(drop_hashes(trim(line)))
 end
 
 def drop_hashes(text)
@@ -951,10 +924,9 @@ def until_findings(shop, page)
     flat_map(
       enumerate(page[:ls]),
       fn(n)
-        if includes(second(n), "<!-- until ")
-          said = trim(
-            before_first(after_first(second(n), "<!-- until "), "-->")
-          )
+        line = without_spans(second(n))
+        if includes(line, "<!-- until ")
+          said = trim(before_first(after_first(line, "<!-- until "), "-->"))
           if day(said).nil?
             [found(:dead, first(n) + 1, "`until #{said}` is no day")]
           elsif earlier?(said, shop[:today])
@@ -3100,6 +3072,40 @@ end
 def noted(body)
   unlines(
     ["---", "kind: explanation", "checked: 2027-02-20", "---", "# Tea", body]
+  )
+end
+
+test "a heading is found under the address GitHub gives it, its signs dropped"
+  at = fn(name)
+    get(
+      on_pages(
+        tea(
+          {
+            "docs/TEA.md" => noted("[x](#{name})"),
+            "README.md" => join_lines(
+              ["# Top", "## Part I — The *Frame* → now", "## 漢 · é"]
+            )
+          }
+        ),
+        %w[debts --lines]
+      ),
+      :line
+    )
+  end
+  assert at("/README.md#part-i--the-frame--now") == ""
+  assert at("/README.md#漢--é") == ""
+  assert contains?(at("/README.md#part-i-—-the-frame-→-now"), "has no heading")
+end
+
+test "a mark that is only shown, as code, says nothing about the page"
+  said = fn(line)
+    on_pages(tea({"docs/TEA.md" => noted(line)}), %w[debts --lines])[:line]
+  end
+  assert said("write `<!-- until DAY -->` after it") == ""
+  assert said("write `<!-- until 2020-01-01 -->` after it") == ""
+  assert contains?(
+    said("it holds `now` <!-- until 2020-01-01 -->"),
+    "said to hold until 2020-01-01"
   )
 end
 

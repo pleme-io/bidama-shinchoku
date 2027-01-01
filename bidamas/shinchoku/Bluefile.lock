@@ -1,11 +1,12 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:9b447550c94b0927e774daedd8966e0b918c4f4e4d658d41e4e472cf4ec974a2",
+  "bluefile_b3": "b3:75733ac7993bf26143e950b8e69e67d6b6867a5cad6e62b7832c4b911f15bc73",
   "manifest": {
     "schema": 1,
     "name": "shinchoku",
-    "version": "0.1.8",
+    "version": "0.1.9",
     "needs": {
+      "bunsho": "^0.1.0",
       "deeta": "^0.1.0",
       "gurafu": "^0.1.0",
       "hadome": "^0.1.0",
