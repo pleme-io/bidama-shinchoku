@@ -822,7 +822,8 @@ def header_findings(shop, page)
         else
           [found(:dead, 1, "`held: #{held}` is no check of this project")]
         end
-      elsif asks_nothing?(page) and checked.nil?
+      elsif checked.nil? and
+          (asks_nothing?(page) or key_of(page, "lists") != nil)
         []
       elsif is_blank(to_s(checked))
         [found(:header, 1, "does not say when it was `checked`")]
@@ -987,7 +988,9 @@ def day_findings(shop, page)
     if past > span
       [
         found(
-          if past > 2 * span and key_of(page, "watches").nil?
+          if past > 2 * span and
+              key_of(page, "watches").nil? and
+              key_of(page, "lists").nil?
             :late
           else
             :due
@@ -2629,6 +2632,37 @@ test "a page that lists a directory names all that stands right below it"
   assert owed("cups/*/", "") == [nothing("cups/*/")]
   assert owed("docs/", "") == [nothing("docs/")]
   assert owed("*/", "") == [nothing("*/")]
+end
+
+test "a page that only lists needs no day, for code holds it; one that lists nothing does"
+  held = fn(head)
+    get(
+      on_pages(
+        tea(
+          {
+            "docs/MENU.md" => unlines(
+              append(
+                ["---", "kind: reference"],
+                head,
+                ["---", "`TEA.md`, `CUPS.md`"]
+              )
+            )
+          }
+        ),
+        %w[debts --lines]
+      ),
+      :line
+    )
+  end
+  assert not contains?(held(["lists: docs/*.md"]), "MENU")
+  assert contains?(
+    held(["lists: docs/*.md", "checked: 2026-01-01"]),
+    "docs/MENU.md:1\tdue\t"
+  )
+  assert contains?(
+    held(["watches: src/pour.rs"]),
+    "docs/MENU.md:1\theader\tdoes not say when it was `checked`"
+  )
 end
 
 test "a page that watches what is gone, or nothing, or has no day or no kind, says so"

@@ -220,5 +220,17 @@
     "file": "pages.b",
     "find": "      filter(held, roots)\n",
     "replace": "      roots\n"
+  },
+  {
+    "name": "a page that lists must have a day",
+    "file": "pages.b",
+    "find": "(asks_nothing?(page) or key_of(page, \"lists\") != nil)",
+    "replace": "asks_nothing?(page)"
+  },
+  {
+    "name": "a list held by code counts as late",
+    "file": "pages.b",
+    "find": "              key_of(page, \"watches\").nil? and\n              key_of(page, \"lists\").nil?\n",
+    "replace": "              key_of(page, \"watches\").nil?\n"
   }
 ]

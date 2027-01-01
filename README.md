@@ -195,7 +195,7 @@ shinchoku pages fleet --dir ~/code/me                   # every project with a l
 | `kind` | `tutorial`, `howto`, `reference`, `explanation`; `decision` and `receipt` are records of their day and are never asked again |
 | `checked` | the day somebody compared the page with what it describes; `start` writes the day a tenth of it was last written at once |
 | `watches` | `FILE`, `FILE#NAME` (that definition only), `PAGE.md#heading`, or a directory (the names right below it), with a comma between them |
-| `lists` | `DIR/*/` or `DIR/*.END`, with a comma between them: the page names, in code or by a link, every directory or every such file right below `DIR`; one it leaves out is `dead` |
+| `lists` | `DIR/*/` or `DIR/*.END`, with a comma between them: the page names, in code or by a link, every directory or every such file right below `DIR`; one it leaves out is `dead`. Code holds such a page, so it may go without `checked` |
 | `seal` | the digest of what it watches, without its layout; written by `checked`, and by `start` from what git kept on the page's own day, so a page that begins to watch is asked at once for what moved since |
 | `held` | the check of this project that runs the page, in place of the three above |
 | `every` | its own days; without it 90, and 180 for an explanation |
