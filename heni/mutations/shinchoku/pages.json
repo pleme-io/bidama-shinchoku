@@ -140,7 +140,7 @@
   {
     "name": "the front door needs a header",
     "file": "pages.b",
-    "find": "elsif bare?(page[:path])\n",
+    "find": "elsif bare?(shown_at(shop[:served], page[:path]) or page[:path])\n",
     "replace": "elsif false\n"
   },
   {
@@ -254,8 +254,8 @@
   {
     "name": "a path in the text is read from the root alone",
     "file": "pages.b",
-    "find": "      map((d) -> path_join(d, place[:path]), parents(page[:path]))\n",
-    "replace": "      []\n"
+    "find": "        map((d) -> path_join(d, path), parents(page[:path])),\n",
+    "replace": "        [],\n"
   },
   {
     "name": "a path that begins below the root is not seen",
@@ -278,7 +278,43 @@
   {
     "name": "the project's name in front of a path makes it dead",
     "file": "pages.b",
-    "find": ") or unnamed(shop, place[:path])\n",
-    "replace": ") or place[:path]\n"
+    "find": ") or unnamed(shop, path)\n",
+    "replace": ") or path\n"
+  },
+  {
+    "name": "a published page is read from where its file lies",
+    "file": "pages.b",
+    "find": "elsif name[:link] and elsewhere\n",
+    "replace": "elsif false\n"
+  },
+  {
+    "name": "a link to a neighbour is held against this project",
+    "file": "pages.b",
+    "find": "lies_at(shop[:served], walked) or :near\n",
+    "replace": "lies_at(shop[:served], walked) or walked\n"
+  },
+  {
+    "name": "a path in the text is not looked for where the reader meets it",
+    "file": "pages.b",
+    "find": "            [lies_at(shop[:served], path)]\n",
+    "replace": "            []\n"
+  },
+  {
+    "name": "a published page is a front door by the name of its file",
+    "file": "pages.b",
+    "find": "elsif bare?(shown_at(shop[:served], page[:path]) or page[:path])\n",
+    "replace": "elsif bare?(page[:path])\n"
+  },
+  {
+    "name": "a link of a published page is mended from where its file lies",
+    "file": "pages.b",
+    "find": "toward(from or page[:path], goal)",
+    "replace": "toward(page[:path], goal)"
+  },
+  {
+    "name": "a link to a file that no reader meets is mended",
+    "file": "pages.b",
+    "find": "    if n[:link] and goal.nil?\n      nil\n",
+    "replace": "    if n[:link] and goal.nil?\n      [\"](#{was}\", \"](#{toward(page[:path], first(to))}\"]\n"
   }
 ]
