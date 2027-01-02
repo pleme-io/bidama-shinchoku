@@ -559,27 +559,63 @@ def text_at(shop, path)
 end
 
 @doc """
-why_dead: why a name on a page leads nowhere, or nil when it leads somewhere. A link is read from the page. A path is read from the root of the project and from each directory above the page.
+met_at: where a link leads on a page that is read at another place: `:near` when that is nothing of this project, such as a page of a project beside it.
 """
-def why_dead(shop, page, name)
-  place = place_of(name[:text])
-  base = if starts_with?(place[:path], "/")
-    strip_prefix(place[:path], "/")
-  elsif place[:path] == ""
+def met_at(shop, page, path)
+  walked = steady(
+    path_join(path_dirname(shown_at(shop[:served], page[:path])), path)
+  )
+  if walked != nil
+    lies_at(shop[:served], walked) or :near
+  end
+end
+
+@doc """
+base_of: the file a name on a page means, before its dots are walked. A link is read from the page, or from the place where a reader meets the page. A path is read from each directory above the page, from that place, and from the root of the project.
+"""
+def base_of(shop, page, name, path)
+  elsewhere = shown_at(shop[:served], page[:path]) != nil
+  if starts_with?(path, "/")
+    strip_prefix(path, "/")
+  elsif path == ""
     page[:path]
+  elsif name[:link] and elsewhere
+    met_at(shop, page, path)
   elsif name[:link]
-    path_join(path_dirname(page[:path]), place[:path])
+    path_join(path_dirname(page[:path]), path)
   else
     find_first(
       fn(p)
         walked = steady(p)
         walked != nil and stands?(shop, walked)
       end,
-      map((d) -> path_join(d, place[:path]), parents(page[:path]))
-    ) or unnamed(shop, place[:path])
+      append(
+        map((d) -> path_join(d, path), parents(page[:path])),
+        reject(
+          (x) -> x.nil?,
+          if elsewhere
+            [lies_at(shop[:served], path)]
+          else
+            []
+          end
+        )
+      )
+    ) or unnamed(shop, path)
   end
-  path = steady(base)
-  if path.nil?
+end
+
+@doc """
+why_dead: why a name on a page leads nowhere, or nil when it leads somewhere, or to a project beside this one.
+"""
+def why_dead(shop, page, name)
+  place = place_of(name[:text])
+  base = base_of(shop, page, name, place[:path])
+  path = if base != nil and base != :near
+    steady(base)
+  end
+  if base == :near
+    nil
+  elsif path.nil?
     "leads out of the project"
   elsif not stands?(shop, path)
     "is not there"
@@ -1102,6 +1138,55 @@ def unnamed(shop, path)
 end
 
 @doc """
+served_of: where the files of a project are read when another place shows them: each line of the ledger as the path here and the path there. Raises when a line does not name both.
+
+    served_of("# served: docs/book/ at docs/") #=> [{from: "docs/book/", to: "docs/"}]
+"""
+def served_of(text)
+  map(
+    fn(l)
+      said = strip_prefix(l, "# served: ")
+      from = trim(before_first(said, " at "))
+      to = trim(after_first(said, " at "))
+      if is_blank(from) or is_blank(to)
+        raise(
+          :invalid,
+          "a line of the ledger that says where pages are read is `# served: PATH at PATH`, not `#{l}`"
+        )
+      end
+      {from:, to:}
+    end,
+    filter((l) -> starts_with?(l, "# served: "), split(text, line_break))
+  )
+end
+
+@doc """
+shown_at: where a reader meets a file of the project, or nil when it is read where it lies.
+
+    shown_at([{from: "docs/book/", to: "docs/"}], "docs/book/a.md") #=> "docs/a.md"
+    shown_at([{from: "docs/book/", to: "docs/"}], "src/a.rs").nil? #=> true
+"""
+def shown_at(served, path)
+  s = find_first((x) -> starts_with?(path, x[:from]), served)
+  if s != nil
+    "#{s[:to]}#{strip_prefix(path, s[:from])}"
+  end
+end
+
+@doc """
+lies_at: the file of the project behind the place where a reader meets it, or nil when that place shows nothing of this project.
+
+    lies_at([{from: "docs/book/", to: "docs/"}], "docs/a.md") #=> "docs/book/a.md"
+    lies_at([{from: "docs/book/", to: "docs/"}], "pots/A.md").nil? #=> true
+"""
+def lies_at(served, path)
+  s = find_first((x) -> starts_with?(path, x[:to]), served)
+  if s != nil
+    "#{s[:from]}#{strip_prefix(path, s[:to])}"
+  end
+end
+
+@doc """
 idle_excepts: the exceptions that spare nothing any more: the page is gone, or the name is, or it leads somewhere again.
 """
 def idle_excepts(shop)
@@ -1132,7 +1217,7 @@ def findings(shop, page)
     )
     if asks_nothing?(page)
       header_findings(shop, page)
-    elsif bare?(page[:path])
+    elsif bare?(shown_at(shop[:served], page[:path]) or page[:path])
       dead
     elsif page[:keys] != nil and key_of(page, "held") != nil
       append(header_findings(shop, page), dead)
@@ -1229,6 +1314,7 @@ def shop_at(world, root, today)
     {
       written: marked(written_by(text_at(shop, "Bluefile") or "")),
       excepts: excepts_of(ledger),
+      served: served_of(ledger),
       name: own_name(ledger),
       checks: map(
         (f) -> text_at(shop, f) or "",
@@ -1893,9 +1979,17 @@ move_of: how a dead name is written as it is now, as the text to change and the 
 def move_of(shop, page, n, beside)
   was = place_of(n[:text])[:path]
   to = homes(shop, n[:text])
+  from = shown_at(shop[:served], page[:path])
+  goal = if size(to) == 1 and from != nil
+    shown_at(shop[:served], first(to))
+  elsif size(to) == 1
+    first(to)
+  end
   if size(to) == 1
-    if n[:link]
-      ["](#{was}", "](#{toward(page[:path], first(to))}"]
+    if n[:link] and goal.nil?
+      nil
+    elsif n[:link]
+      ["](#{was}", "](#{toward(from or page[:path], goal)}"]
     else
       ["`#{was}", "`#{first(to)}"]
     end
@@ -2552,6 +2646,97 @@ def tea(more)
       more
     )
   )
+end
+
+def handbook(ledger, page)
+  {
+    "docs/book/GUIDE.md" => unlines(
+      [
+        "---",
+        "kind: explanation",
+        "checked: 2027-02-20",
+        "---",
+        "# Guide",
+        "",
+        page
+      ]
+    ),
+    "docs/book/BOWLS.md" => cups_page,
+    "docs/HOUSE.md" => unlines(["---", "kind: decision", "---", "# House"]),
+    "pages.baseline" => unlines(ledger)
+  }
+end
+
+def book_ledger()
+  ["# served: docs/book/ at docs/", "# served: docs/HOUSE.md at rooms/HOUSE.md"]
+end
+
+test "a page that is published elsewhere is read from the place where a reader meets it"
+  r = on_pages(
+    tea(
+      handbook(
+        book_ledger,
+        "See [bowls](BOWLS.md#the-blue-cup), [the house](../rooms/HOUSE.md), `docs/BOWLS.md` and [a neighbour](../pots/TEA.md)."
+      )
+    ),
+    ["check"]
+  )
+  assert r[:status] == 0
+end
+
+test "a published page that names a missing page of its own folder still owes it"
+  r = on_pages(
+    tea(handbook(book_ledger, "See [none](NONE.md) and `docs/NONE.md`.")),
+    %w[debts --lines]
+  )
+  assert includes(r[:line], "`NONE.md` is not there")
+  assert includes(r[:line], "`docs/NONE.md` is not there")
+end
+
+test "without the line of the ledger the same page is read from where its file lies"
+  r = on_pages(
+    tea(handbook([], "See [the house](../../HOUSE.md).")),
+    %w[debts --lines]
+  )
+  assert includes(r[:line], "`../../HOUSE.md` is not there")
+end
+
+test "a link that climbs above every place where pages are read leads out"
+  r = on_pages(
+    tea(handbook(book_ledger, "See [it](../../x.md).")),
+    %w[debts --lines]
+  )
+  assert includes(r[:line], "`../../x.md` leads out of the project")
+end
+
+test "mend writes a link of a published page as its reader follows it, and leaves one whose file no reader meets"
+  w = tea(
+    handbook(
+      book_ledger,
+      "See [bowls](old/BOWLS.md), [the house](old/HOUSE.md) and [pour](old/pour.rs)."
+    )
+  )
+  r = on_pages(w, ["mend"])
+  assert r[:status] == 0
+  assert includes(
+    cell_get(w[:held])["docs/book/GUIDE.md"],
+    "See [bowls](BOWLS.md), [the house](../rooms/HOUSE.md) and [pour](old/pour.rs)."
+  )
+end
+
+test "a page that is read as a CLAUDE.md needs no header, whatever its file is called"
+  files = {
+    "docs/tea-CLAUDE.md" => "# Tea",
+    "pages.baseline" => "# served: docs/tea-CLAUDE.md at CLAUDE.md"
+  }
+  assert on_pages(tea(files), ["check"])[:status] == 0
+  assert on_pages(tea(dissoc(files, "pages.baseline")), ["check"])[:status] == 1
+end
+
+test "a line that serves a page must say where"
+  r = on_pages(tea(handbook(["# served: docs/book/"], "Nothing.")), ["check"])
+  assert r[:status] != 0
+  assert includes(r[:err], "# served: PATH at PATH")
 end
 
 test "a project whose pages hold is green and says what it has"
