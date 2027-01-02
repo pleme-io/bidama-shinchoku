@@ -86,7 +86,14 @@ PLACES = %w[DIR FILE LEVEL NAME PAGE PATH PKG REPO USER]
 
 AT_ONCE = 10
 
-BARE = %w[README.md CLAUDE.md AGENTS.md CONTRIBUTING.md SECURITY.md]
+BARE = %w[
+  README.md
+  CLAUDE.md
+  AGENTS.md
+  CONTRIBUTING.md
+  SECURITY.md
+  CODE_OF_CONDUCT.md
+]
 
 PASSED = %w[
   target
@@ -276,15 +283,14 @@ def asks_nothing?(page)
 end
 
 @doc """
-path_like?: whether a piece of code in a text is the path of a file of the project: it has a slash, only the letters of a path, and begins with a directory that stands at the root.
+path_like?: whether a piece of code in a text is written as the path of one file: it has a slash and only the letters of a path.
 
-    path_like?("src/a.rs", {"src" => true}) #=> true
-    path_like?("and/or", {"src" => true}) #=> false
-    path_like?("src/*.rs", {"src" => true}) #=> false
+    path_like?("src/a.rs") #=> true
+    path_like?("src/*.rs") #=> false
+    path_like?("a.rs") #=> false
 """
-def path_like?(text, tops)
+def path_like?(text)
   includes(text, "/") and
-    known?(tops, before_first(text, "/")) and
     not includes(text, "//") and
     not any?((p) -> member?(before_first(p, "."), PLACES), split(text, "/")) and
     not includes(text, "..") and
@@ -420,9 +426,19 @@ def ours?(page, blocks, text)
 end
 
 @doc """
+begun?: whether the first directory of a path stands at the root of the project, or, for a path with an ending, right below a directory above the page. Only such a path is taken for a file of the project: `and/or` is not one, nor is the package `go/analysis` on a page beside a directory `go`.
+"""
+def begun?(shop, page, path)
+  top = before_first(path, "/")
+  known?(shop[:tops], top) or
+    includes(after_last(path, "/"), ".") and
+      any?((d) -> known?(shop[:dirs], "#{d}/#{top}"), parents(page[:path]))
+end
+
+@doc """
 names_in: what the text of a page names: each link and each path, with its line. Blocks of code are passed over.
 """
-def names_in(page, tops)
+def names_in(shop, page)
   blocks = block_text(page)
   last(
     reduce(
@@ -442,8 +458,10 @@ def names_in(page, tops)
             (t) -> {at:, text: t, link: false},
             filter(
               fn(t)
-                path_like?(place_of(t)[:path], tops) and
-                  ours?(page, blocks, place_of(t)[:path])
+                path = place_of(t)[:path]
+                path_like?(path) and
+                  begun?(shop, page, path) and
+                  ours?(page, blocks, path)
               end,
               spans(line)
             )
@@ -540,7 +558,7 @@ def text_at(shop, path)
 end
 
 @doc """
-why_dead: why a name on a page leads nowhere, or nil when it leads somewhere. A path is read from the root of the project, a link from the page.
+why_dead: why a name on a page leads nowhere, or nil when it leads somewhere. A link is read from the page. A path is read from the root of the project and from each directory above the page.
 """
 def why_dead(shop, page, name)
   place = place_of(name[:text])
@@ -551,7 +569,13 @@ def why_dead(shop, page, name)
   elsif name[:link]
     path_join(path_dirname(page[:path]), place[:path])
   else
-    place[:path]
+    find_first(
+      fn(p)
+        walked = steady(p)
+        walked != nil and stands?(shop, walked)
+      end,
+      map((d) -> path_join(d, place[:path]), parents(page[:path]))
+    ) or place[:path]
   end
   path = steady(base)
   if path.nil?
@@ -994,7 +1018,7 @@ def name_findings(shop, page)
     filter((x) -> x[:page] == page[:path], shop[:excepts])
   )
   flat_map(
-    unique(names_in(page, shop[:tops])),
+    unique(names_in(shop, page)),
     fn(n)
       why = why_dead(shop, page, n)
       if why.nil? or member?(n[:text], spared)
@@ -1058,7 +1082,7 @@ def idle_excepts(shop)
       page.nil? or
         not any?(
           (n) -> n[:text] == x[:name] and why_dead(shop, page, n) != nil,
-          names_in(page, shop[:tops])
+          names_in(shop, page)
         )
     end,
     shop[:excepts]
@@ -1875,7 +1899,7 @@ def mended(shop, page, beside)
       (n) -> [n[:at] - 1, move_of(shop, page, n, beside)],
       filter(
         (n) -> why_dead(shop, page, n) == "is not there",
-        names_in(page, shop[:tops])
+        names_in(shop, page)
       )
     )
   )
@@ -3182,6 +3206,39 @@ test "each way a name can lead nowhere is told, and each way it can lead somewhe
   assert says_("`[x](none.md)`") == ""
   assert says_("`src/none.rs#pour`") ==
     "docs/TEA.md:6\tdead\t`src/none.rs#pour` is not there"
+end
+
+test "a path in the text is found from the root and from each directory above its page"
+  owed = get(
+    on_pages(
+      tea(
+        {
+          "charts/tea/values.yaml" => "a: 1",
+          "charts/tea/examples/green.yaml" => "a: 1",
+          "charts/examples/black.yaml" => "a: 1",
+          "charts/tea/docs/USE.md" => noted(
+            join_lines(
+              [
+                "`examples/green.yaml`, `charts/tea/values.yaml`, `src/pour.rs`",
+                "`examples/black.yaml`, `and/or`, `examples/cups`",
+                "`tea/values.yaml`",
+                "`examples/white.yaml`, `charts/examples/green.yaml`",
+                "[green](examples/green.yaml)"
+              ]
+            )
+          )
+        }
+      ),
+      %w[debts --lines]
+    ),
+    :line
+  )
+  assert filter((l) -> includes(l, "USE.md"), lines(owed)) ==
+    [
+      "charts/tea/docs/USE.md:9\tdead\t`examples/white.yaml` is not there",
+      "charts/tea/docs/USE.md:9\tdead\t`charts/examples/green.yaml` is not there",
+      "charts/tea/docs/USE.md:10\tdead\t`examples/green.yaml` is not there"
+    ]
 end
 
 test "a heading that stands twice, or carries a name of its own, can be led to"

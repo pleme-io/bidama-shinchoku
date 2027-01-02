@@ -250,5 +250,23 @@
     "file": "pages.b",
     "find": "held = get(shop[:anchors], path) or\n      anchors_of(split(text_at(shop, path) or \"\", line_break))\n",
     "replace": "held = get(shop[:anchors], path) or []\n"
+  },
+  {
+    "name": "a path in the text is read from the root alone",
+    "file": "pages.b",
+    "find": "      map((d) -> path_join(d, place[:path]), parents(page[:path]))\n",
+    "replace": "      []\n"
+  },
+  {
+    "name": "a path that begins below the root is not seen",
+    "file": "pages.b",
+    "find": "      any?((d) -> known?(shop[:dirs], \"#{d}/#{top}\"), parents(page[:path]))\n",
+    "replace": "      false\n"
+  },
+  {
+    "name": "a package beside a directory of its name is taken for a file",
+    "file": "pages.b",
+    "find": "    includes(after_last(path, \"/\"), \".\") and\n      any?((d) -> known?(shop[:dirs]",
+    "replace": "    any?((d) -> known?(shop[:dirs]"
   }
 ]
