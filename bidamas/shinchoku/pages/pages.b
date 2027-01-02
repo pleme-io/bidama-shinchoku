@@ -475,11 +475,18 @@ def drop_hashes(text)
 end
 
 @doc """
-anchors_of: the addresses on a page: its headings, and the names that its HTML gives.
+anchors_of: the addresses on a page: its headings, and the names that its HTML gives. Only the lines that can hold one are read.
 """
 def anchors_of(ls)
   flat_map(
-    ls,
+    filter(
+      fn(l)
+        starts_with?(trim(l), "#") or
+          includes(l, "id=\"") or
+          includes(l, "name=\"")
+      end,
+      ls
+    ),
     fn(l)
       t = trim(l)
       given = flat_map(
@@ -560,7 +567,8 @@ def why_dead(shop, page, name)
       not is_blank(to_s(place[:name])) and
       ends_with?(path, ".md")
     asked = place[:name]
-    held = anchors_of(split(text_at(shop, path) or "", line_break))
+    held = get(shop[:anchors], path) or
+      anchors_of(split(text_at(shop, path) or "", line_break))
     if not any?(
       fn(a)
         a == lower(asked) or
@@ -1149,6 +1157,20 @@ def shop_at(world, root, today)
   }
   ledger = text_at(shop, ledger_path(shop)) or ""
   left = leaves_of(ledger)
+  pages = reject(
+    told?,
+    map(
+      (f) -> page_at(f, text_at(shop, f) or ""),
+      filter(
+        fn(f)
+          ends_with?(f, ".md") and
+            not skipped?(f) and
+            not any?((l) -> starts_with?(f, l), left)
+        end,
+        all
+      )
+    )
+  )
   merge(
     shop,
     {
@@ -1158,19 +1180,10 @@ def shop_at(world, root, today)
         (f) -> text_at(shop, f) or "",
         filter((f) -> known?(shop[:files], f), %w[Bluefile flake.nix])
       ),
-      pages: reject(
-        told?,
-        map(
-          (f) -> page_at(f, text_at(shop, f) or ""),
-          filter(
-            fn(f)
-              ends_with?(f, ".md") and
-                not skipped?(f) and
-                not any?((l) -> starts_with?(f, l), left)
-            end,
-            all
-          )
-        )
+      pages:,
+      anchors: zipmap(
+        map((p) -> p[:path], pages),
+        map((p) -> anchors_of(p[:ls]), pages)
       )
     }
   )
@@ -3107,6 +3120,24 @@ test "a mark that is only shown, as code, says nothing about the page"
     said("it holds `now` <!-- until 2020-01-01 -->"),
     "said to hold until 2020-01-01"
   )
+end
+
+test "the headings of a page are read once, and those of a page that nobody judges when a link asks"
+  made = unlines(
+    ["---", "name: brew", "description: how to brew", "---", "# Here"]
+  )
+  w = tea(
+    {
+      "docs/TEA.md" => noted("[a](MADE.md#here) [b](MADE.md#gone)"),
+      "docs/MADE.md" => made
+    }
+  )
+  shop = shop_at(w, "/work/tea", "2026-02-01")
+  assert shop[:anchors]["docs/TEA.md"] != nil
+  assert shop[:anchors]["docs/MADE.md"].nil?
+  owed = on_pages(w, %w[debts --lines])[:line]
+  assert contains?(owed, "has no heading #gone")
+  assert not contains?(owed, "has no heading #here")
 end
 
 test "each way a name can lead nowhere is told, and each way it can lead somewhere is not"

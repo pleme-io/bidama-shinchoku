@@ -244,5 +244,11 @@
     "file": "pages.b",
     "find": "              key_of(page, \"watches\").nil? and\n",
     "replace": ""
+  },
+  {
+    "name": "a page that nobody judges has no headings",
+    "file": "pages.b",
+    "find": "held = get(shop[:anchors], path) or\n      anchors_of(split(text_at(shop, path) or \"\", line_break))\n",
+    "replace": "held = get(shop[:anchors], path) or []\n"
   }
 ]
