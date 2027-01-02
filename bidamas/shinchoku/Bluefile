@@ -1,4 +1,4 @@
-package("shinchoku", "0.1.10")
+package("shinchoku", "0.1.11")
 needs("bunsho", "^0.1")
 needs("hadome", "^0.1")
 needs("kazu", "^0.1")

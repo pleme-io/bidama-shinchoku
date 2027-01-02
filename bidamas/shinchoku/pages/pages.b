@@ -431,6 +431,7 @@ begun?: whether the first directory of a path stands at the root of the project,
 def begun?(shop, page, path)
   top = before_first(path, "/")
   known?(shop[:tops], top) or
+    unnamed(shop, path) != path or
     includes(after_last(path, "/"), ".") and
       any?((d) -> known?(shop[:dirs], "#{d}/#{top}"), parents(page[:path]))
 end
@@ -575,7 +576,7 @@ def why_dead(shop, page, name)
         walked != nil and stands?(shop, walked)
       end,
       map((d) -> path_join(d, place[:path]), parents(page[:path]))
-    ) or place[:path]
+    ) or unnamed(shop, place[:path])
   end
   path = steady(base)
   if path.nil?
@@ -1073,6 +1074,34 @@ def leaves_of(text)
 end
 
 @doc """
+own_name: how the texts of a project call it, when its ledger says so: a path may begin with that name.
+
+    own_name("# name: tea") #=> "tea"
+    own_name("# pays: 1 a week, from 1 on 2027-01-01").nil? #=> true
+"""
+def own_name(text)
+  l = find_first((x) -> starts_with?(x, "# name: "), split(text, line_break))
+  if l != nil
+    trim(strip_prefix(l, "# name: "))
+  end
+end
+
+@doc """
+unnamed: a path of a text without the name of the project in front, unless a directory of that name stands at its root.
+
+    unnamed({name: "tea", tops: {}}, "tea/src/a.rs") #=> "src/a.rs"
+    unnamed({name: "tea", tops: {"tea" => true}}, "tea/src/a.rs") #=> "tea/src/a.rs"
+    unnamed({name: nil, tops: {}}, "tea/src/a.rs") #=> "tea/src/a.rs"
+"""
+def unnamed(shop, path)
+  if shop[:name].nil? or known?(shop[:tops], shop[:name])
+    path
+  else
+    strip_prefix(path, "#{shop[:name]}/")
+  end
+end
+
+@doc """
 idle_excepts: the exceptions that spare nothing any more: the page is gone, or the name is, or it leads somewhere again.
 """
 def idle_excepts(shop)
@@ -1200,6 +1229,7 @@ def shop_at(world, root, today)
     {
       written: marked(written_by(text_at(shop, "Bluefile") or "")),
       excepts: excepts_of(ledger),
+      name: own_name(ledger),
       checks: map(
         (f) -> text_at(shop, f) or "",
         filter((f) -> known?(shop[:files], f), %w[Bluefile flake.nix])
@@ -3239,6 +3269,26 @@ test "a path in the text is found from the root and from each directory above it
       "charts/tea/docs/USE.md:9\tdead\t`charts/examples/green.yaml` is not there",
       "charts/tea/docs/USE.md:10\tdead\t`examples/green.yaml` is not there"
     ]
+end
+
+test "a path may begin with the name the ledger gives the project, and is then held like any other"
+  says_ = fn(ledger)
+    get(
+      on_pages(
+        tea(
+          {
+            "docs/TEA.md" => noted("`shop/src/pour.rs`, `shop/src/none.rs`, `inn/src/none.rs`"),
+            "docs/pages.baseline" => ledger
+          }
+        ),
+        %w[debts --lines]
+      ),
+      :line
+    )
+  end
+  assert says_("# name: shop") ==
+    "docs/TEA.md:6\tdead\t`shop/src/none.rs` is not there"
+  assert says_("") == ""
 end
 
 test "a heading that stands twice, or carries a name of its own, can be led to"

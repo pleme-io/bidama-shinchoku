@@ -268,5 +268,17 @@
     "file": "pages.b",
     "find": "    includes(after_last(path, \"/\"), \".\") and\n      any?((d) -> known?(shop[:dirs]",
     "replace": "    any?((d) -> known?(shop[:dirs]"
+  },
+  {
+    "name": "a path that begins with the project's name is passed over",
+    "file": "pages.b",
+    "find": "    unnamed(shop, path) != path or\n",
+    "replace": ""
+  },
+  {
+    "name": "the project's name in front of a path makes it dead",
+    "file": "pages.b",
+    "find": ") or unnamed(shop, place[:path])\n",
+    "replace": ") or place[:path]\n"
   }
 ]

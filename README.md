@@ -209,7 +209,7 @@ shinchoku pages fleet --dir ~/code/me                   # every project with a l
 | 🟠 `late` | past twice its days, and it watches nothing that could speak for it | when it is more than may be owed today |
 | 🟡 `due` | past its days | never |
 
-The ledger is `docs/pages.baseline`, in the form of `hadome`. Its first line is the pace: `# pays: 6 a week, from 65 on 2027-01-01`. Less is always written and has to be; more needs `--receipt "KIND: WHY"`. `# except: PAGE \`NAME\` because WHY` lets one name stand and is refused when nobody needs it; `# leaves: PATH because WHY` leaves files out that are no documentation.
+The ledger is `docs/pages.baseline`, in the form of `hadome`. Its first line is the pace: `# pays: 6 a week, from 65 on 2027-01-01`. Less is always written and has to be; more needs `--receipt "KIND: WHY"`. `# except: PAGE \`NAME\` because WHY` lets one name stand and is refused when nobody needs it; `# leaves: PATH because WHY` leaves files out that are no documentation. `# name: NAME` is how the pages call the project, so `NAME/src/a.rs` means `src/a.rs`. A path in the text is looked for from the root and from each directory above its page; a link from its page.
 
 "Today" is a flag. A build gives it the day of the commit, so an old commit answers tomorrow what it answered today.
 
