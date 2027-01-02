@@ -246,7 +246,7 @@ def kind_of(page)
 end
 
 @doc """
-bare?: whether a page is read where a header would be in the way, so that only its names are judged.
+bare?: whether a page is read where a header would be in the way, so that only its names are judged while it says no kind.
 
     bare?("docs/README.md") #=> true
     bare?("docs/GUIDE.md") #=> false
@@ -1219,7 +1219,8 @@ def findings(shop, page)
     )
     if asks_nothing?(page)
       header_findings(shop, page)
-    elsif bare?(shown_at(shop[:served], page[:path]) or page[:path])
+    elsif kind_of(page) == "" and
+        bare?(shown_at(shop[:served], page[:path]) or page[:path])
       dead
     elsif page[:keys] != nil and key_of(page, "held") != nil
       append(header_findings(shop, page), dead)
@@ -1422,6 +1423,24 @@ def measures(owing, rule)
 end
 
 @doc """
+told_of: what pages owe under one rule, each with its place.
+
+    told_of([{path: "a.md", owes: [{rule: :dead, line: 7, why: "is gone"}]}], :dead) #=> ["❌ a.md:7 is gone"]
+    told_of([{path: "a.md", owes: [{rule: :dead, line: 7, why: "is gone"}]}], :late) #=> []
+"""
+def told_of(owing, rule)
+  flat_map(
+    owing,
+    fn(p)
+      map(
+        (o) -> "❌ #{p[:path]}:#{to_s(o[:line])} #{o[:why]}",
+        filter((o) -> o[:rule] == rule, p[:owes])
+      )
+    end
+  )
+end
+
+@doc """
 refusals: all that stops a change: a page that owes more than its ledger says, a page whose watched code moved, a payment that is not written down, and a debt above what is allowed today.
 """
 def refusals(shop, owing, ledger)
@@ -1439,13 +1458,7 @@ def refusals(shop, owing, ledger)
   )
   grown = flat_map(
     unique(more),
-    fn(k)
-      p = find_first((o) -> o[:path] == last(k), owing)
-      map(
-        (o) -> "❌ #{p[:path]}:#{to_s(o[:line])} #{o[:why]}",
-        filter((o) -> o[:rule] == first(k), p[:owes])
-      )
-    end
+    (k) -> told_of(filter((p) -> p[:path] == last(k), owing), first(k))
   )
   moved = flat_map(
     owing,
@@ -1484,7 +1497,11 @@ def refusals(shop, owing, ledger)
         "❌ #{to_s(size(unique(paid)))} pages owe less than the ledger says; write it down: shinchoku pages record"
       ]
     end,
-    if terms.nil? or shop[:today] == "" or debt <= allowed(terms, shop[:today])
+    if shop[:today] == ""
+      []
+    elsif terms.nil?
+      told_of(owing, :late)
+    elsif debt <= allowed(terms, shop[:today])
       []
     else
       [
@@ -2711,6 +2728,30 @@ test "a page that is read as a CLAUDE.md needs no header, whatever its file is c
   }
   assert on_pages(tea(files), ["check"])[:status] == 0
   assert on_pages(tea(dissoc(files, "pages.baseline")), ["check"])[:status] == 1
+end
+
+test "a name that may go without a header is held like any page once it says its kind"
+  says = (text) -> on_pages(tea({"docs/SECURITY.md" => text}), ["check"])
+  assert says("# Who may pour")[:status] == 0
+  held = says(
+    unlines(
+      ["---", "kind: reference", "checked: 2027-02-01", "---", "# Who may pour"]
+    )
+  )
+  assert held[:status] == 1
+  assert contains?(
+    held[:line],
+    "docs/SECURITY.md:1 does not say what it `watches`"
+  )
+end
+
+test "without a ledger nothing may be late, and the page that is late is named"
+  old = unlines(
+    ["---", "kind: explanation", "checked: 2025-01-01", "---", "# Why"]
+  )
+  r = on_pages(tea({"docs/WHY.md" => old}), ["check"])
+  assert r[:status] == 1
+  assert contains?(r[:line], "❌ docs/WHY.md:1 was checked 789 days ago")
 end
 
 test "a line that serves a page must say where"

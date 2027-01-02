@@ -140,8 +140,8 @@
   {
     "name": "the front door needs a header",
     "file": "pages.b",
-    "find": "elsif bare?(shown_at(shop[:served], page[:path]) or page[:path])\n",
-    "replace": "elsif false\n"
+    "find": "bare?(shown_at(shop[:served], page[:path]) or page[:path])\n",
+    "replace": "false\n"
   },
   {
     "name": "a check that is not there holds a page",
@@ -302,8 +302,8 @@
   {
     "name": "a published page is a front door by the name of its file",
     "file": "pages.b",
-    "find": "elsif bare?(shown_at(shop[:served], page[:path]) or page[:path])\n",
-    "replace": "elsif bare?(page[:path])\n"
+    "find": "bare?(shown_at(shop[:served], page[:path]) or page[:path])\n",
+    "replace": "bare?(page[:path])\n"
   },
   {
     "name": "a link of a published page is mended from where its file lies",
@@ -316,5 +316,17 @@
     "file": "pages.b",
     "find": "    if n[:link] and goal.nil?\n      nil\n",
     "replace": "    if n[:link] and goal.nil?\n      [\"](#{was}\", \"](#{toward(page[:path], first(to))}\"]\n"
+  },
+  {
+    "name": "a page with a header under a free name is not held",
+    "file": "pages.b",
+    "find": "    elsif kind_of(page) == \"\" and\n        bare?(",
+    "replace": "    elsif true and\n        bare?("
+  },
+  {
+    "name": "what is late without a ledger is not told",
+    "file": "pages.b",
+    "find": "      told_of(owing, :late)",
+    "replace": "      told_of([], :late)"
   }
 ]
