@@ -34,6 +34,27 @@ def specs()
 end
 
 @doc """
+chosen: the mutation files to run: the one `HENI_SPEC` names, by its path below `heni/mutations`, or all of them when nothing names one. A name with no file is refused, so a part of the gate can never pass over nothing.
+
+    chosen(["heni/mutations/a.json", "heni/mutations/b.json"], "b.json") #=> ["heni/mutations/b.json"]
+"""
+def chosen(paths, want)
+  if want.nil?
+    paths
+  else
+    hit = filter((p) -> last(split(p, "heni/mutations/")) == want, paths)
+    if is_empty(hit)
+      raise(
+        :heni_gate,
+        "HENI_SPEC is \"#{want}\"; no file heni/mutations/#{want} exists"
+      )
+    else
+      hit
+    end
+  end
+end
+
+@doc """
 key_of: the package key a mutation file names: its path below `heni/mutations/`, without `.json`.
 
     key_of("/r/heni/mutations/fuuin.json") #=> "fuuin"
@@ -236,7 +257,7 @@ test "every package holds its recorded caught ratio"
   rows = parse(read_or(baseline_path, ""))
   assert not is_empty(specs)
   assert orphans(rows, CAUGHT, map(key_of, specs)) == []
-  bad = judge(rows, measure(specs))
+  bad = judge(rows, measure(chosen(specs, getenv("HENI_SPEC"))))
   if not is_empty(bad)
     write_stderr(unlines(bad))
   end
@@ -261,4 +282,17 @@ test "a survivor below the recorded ratio names its package and itself"
     ["kazu: caught 1/2, below its recorded 2/2; survived: m-1"]
   assert judge([], [{key: "kazu", r: held}]) ==
     ["kazu: caught 2/2 and the baseline has no row for it; record it: blue gen/heni-gate.b record"]
+end
+
+test "one named file is measured alone, a name with no file is refused, and no name means every file"
+  all = %w[/r/heni/mutations/tea.json /r/heni/mutations/tea/cups.json]
+  assert chosen(all, nil) == all
+  assert chosen(all, "tea/cups.json") == ["/r/heni/mutations/tea/cups.json"]
+  assert chosen(all, "tea.json") == ["/r/heni/mutations/tea.json"]
+  why = begin
+    chosen(all, "pot.json")
+  rescue e
+    e.message
+  end
+  assert contains?(to_s(why), "no file heni/mutations/pot.json")
 end
