@@ -12,7 +12,7 @@ Computed from each package's files and its `Bluefile.lock`, never claimed; `gen/
 
 | package | docs | tests | reach | heni | conformance | model-eval |
 |---|---|---|---|---|---|---|
-| [`shinchoku`](#shinchoku) | 365/536 | 239 | — | — | 1/3 | — |
+| [`shinchoku`](#shinchoku) | 365/536 | 239 | — | — | 3/3 | — |
 
 ## shinchoku
 

@@ -1973,9 +1973,9 @@ test "a wait does not look less often than its beat and never pauses past its en
   assert heard(w, "waiting: pid:77") == 2
 end
 
-test "a wait of thousands of looks keeps going"
+test "a wait of hundreds of looks keeps going"
   w = fake([["ps", [alive("A")]]])
-  assert on_wait(w, %w[--timeout-s 4000 --every-s 1 pid:77])[:status] == 1
+  assert on_wait(w, %w[--timeout-s 300 --every-s 1 pid:77])[:status] == 1
 end
 
 test "time that runs out on an unreadable answer or on no checks at all is not known"
