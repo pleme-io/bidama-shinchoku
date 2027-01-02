@@ -19,6 +19,7 @@ use("bunsho", [:anchor_of])
 use("hadome", %i[failures measurement orphans parse receipt_refusal shrunk])
 use("hikisuu", [:outcome])
 use("junjo", [:sort_stable_by])
+use("kansuu", [:maybe])
 use("kazu", %i[ceil_div floor_div max min_of])
 use("kyohi", [:exit_status])
 
@@ -46,6 +47,7 @@ use(
 use(
   "retsu",
   %i[
+    all_but_last
     count_where
     enumerate
     find_first
@@ -63,7 +65,7 @@ use(
 use("ronri", [:every])
 use("settei", [:merge])
 use("shinchoku/genjou", %i[ask errs fake reading? says])
-use("shinchoku/rinen", %i[day days_since earlier?])
+use("shinchoku/rinen", %i[day days_since earlier? host])
 use("shinchoku/road", [:table_cell])
 use("shuugou", [:unique])
 
@@ -1905,8 +1907,8 @@ toward: the way from a page to a file, as a link writes it.
     toward("docs/a.md", "docs/c.md") #=> "c.md"
 """
 def toward(from, to)
-  here = drop_last(split(from, "/"))
-  there = drop_last(split(to, "/"))
+  here = all_but_last(split(from, "/"))
+  there = all_but_last(split(to, "/"))
   same = size(take_while_same(here, there))
   join(
     append(
@@ -1916,10 +1918,6 @@ def toward(from, to)
     ),
     "/"
   )
-end
-
-def drop_last(xs)
-  take(size(xs) - 1, xs)
 end
 
 def take_while_same(xs, ys)
@@ -2354,25 +2352,7 @@ def fleet(world, dir, today, all)
 end
 
 def shown(n)
-  if n.nil?
-    "➖"
-  else
-    to_s(n)
-  end
-end
-
-@doc """
-host: the world of this machine: the philosophy's, with where it stands, the names in a directory and whether a checkout is the first one of its repo.
-"""
-def host()
-  merge(
-    shinchoku::rinen::host,
-    {
-      here: cwd,
-      names: (dir) -> sort_stable_by((n) -> n, ls(dir)),
-      main: (dir) -> is_dir?(path_join(dir, ".git"))
-    }
-  )
+  maybe(n, "➖", to_s)
 end
 
 @doc """

@@ -24,13 +24,14 @@ use(
     ended?
     entries_of
     erased_forms
+    host
     philosophy_at
     probed
     records_in
   ]
 )
 
-use("shinchoku/road", [:table_cell])
+use("shinchoku/road", %i[entry_text table_cell])
 
 PARTS = %i[why what next cases]
 
@@ -222,20 +223,6 @@ def table(rows, days)
   )
 end
 
-@doc """
-host: the world of this machine: the philosophy's, with where it stands, the names in a directory and whether a checkout is the first one of its repo.
-"""
-def host()
-  merge(
-    shinchoku::rinen::host,
-    {
-      here: cwd,
-      names: (dir) -> sort_stable_by((n) -> n, ls(dir)),
-      main: (dir) -> is_dir?(path_join(dir, ".git"))
-    }
-  )
-end
-
 def usage()
   "usage: shinchoku score [--days N] DIRECTORY..."
 end
@@ -318,7 +305,11 @@ def read_all(world, opts)
 end
 
 def belief(id, rest)
-  "{id: \"#{id}\", says: \"#{id} is so\", because: \"seen\", since: \"2026-02-03\", seen: \"2026-02-10\"#{rest}}"
+  entry_text(
+    id,
+    "says: \"#{id} is so\", because: \"seen\", since: \"2026-02-03\", seen: \"2026-02-10\"",
+    rest
+  )
 end
 
 @doc """

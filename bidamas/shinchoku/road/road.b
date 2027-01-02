@@ -68,6 +68,8 @@ FIELDS = %i[id says proof needs where price by seen said assumed serves]
 
 TYPED = %i[done state status ready]
 
+HELD = %i[done assumed]
+
 @doc """
 mark: the symbol of a state, the same in every answer and on the page.
 
@@ -610,7 +612,7 @@ holds?: whether a state lets the steps behind it start.
     holds?(:unknown) #=> false
 """
 def holds?(state)
-  state == :done or state == :assumed
+  member?(state, HELD)
 end
 
 @doc """
@@ -723,11 +725,11 @@ def in_state(steps, state)
 end
 
 @doc """
-step_named: the step with this key, or nil.
+named: the step with this key, or nil.
 
-    step_named([{key: "a:x"}], "a:y") #=> nil
+    named([{key: "a:x"}], "a:y") #=> nil
 """
-def step_named(steps, key)
+def named(steps, key)
   find_first((s) -> s[:key] == key, steps)
 end
 
@@ -743,7 +745,7 @@ def need_line(steps, keys)
     join(
       map(
         fn(k)
-          n = step_named(steps, k)
+          n = named(steps, k)
           if n.nil?
             "#{k} ❌ no such step"
           else
@@ -936,7 +938,7 @@ def step_findings(s, steps)
     record_findings(s[:record]),
     map(
       (n) -> "it needs #{n}, which no road here has",
-      filter((n) -> step_named(steps, n).nil?, s[:needs])
+      filter((n) -> named(steps, n).nil?, s[:needs])
     ),
     if problem != nil and not is_blank(s[:proof])
       ["its proof is in no known form: #{problem}"]
@@ -1029,7 +1031,7 @@ findings: every law the asked roads break, a line for each; [] when they hold.
 def findings(roads)
   steps = all_steps(roads)
   asked = asked_steps(roads)
-  mine = (keys) -> any?((k) -> step_named(asked, k) != nil, keys)
+  mine = (keys) -> any?((k) -> named(asked, k) != nil, keys)
   provable = reject(
     (s) -> member?(proof_kind(s[:proof]), %w[look yes]) or is_blank(s[:proof]),
     steps
@@ -1117,7 +1119,7 @@ box: a step's name in the diagram.
     box("tea:roof") #=> "tea_roof"
 """
 def box(key)
-  replace(replace(key, ":", "_"), "-", "_")
+  reduce((name, mark) -> replace(name, mark, "_"), key, %w[: -])
 end
 
 @doc """
@@ -1127,7 +1129,7 @@ def diagram(road, steps)
   mine = road[:steps]
   foreign = filter(
     (s) -> s != nil and s[:road] != road[:name],
-    map((k) -> step_named(steps, k), unique(flat_map(mine, (s) -> s[:needs])))
+    map((k) -> named(steps, k), unique(flat_map(mine, (s) -> s[:needs])))
   )
   drawn = fn(s)
     label = if s[:road] == road[:name]
@@ -1220,7 +1222,16 @@ page_path: where the page of a road stands: beside it.
     page_path("/r/tea.b") #=> "/r/tea.md"
 """
 def page_path(path)
-  "#{strip_suffix(path, ".b")}.md"
+  with_ending(path, ".md")
+end
+
+@doc """
+with_ending: the file that stands beside a blue file under the same name with another ending.
+
+    with_ending("/r/tea.b", ".lock") #=> "/r/tea.lock"
+"""
+def with_ending(path, ending)
+  concat(strip_suffix(path, ".b"), ending)
 end
 
 @doc """
@@ -1375,24 +1386,44 @@ def door(world, args)
   end
 end
 
-def step_text(id, rest)
-  "{id: \"#{id}\", says: \"#{id} stands\", where: \"#{id}\", price: \"S\", by: \"\", #{rest}}"
+@doc """
+entry_text: one entry of a fixture as blue source: its id, what each entry of that fixture says, and the rest of this one.
+
+    entry_text("warm", "says: 1", ", by: 2") #=> "{id: \"warm\", says: 1, by: 2}"
+"""
+def entry_text(id, said, rest)
+  "{id: \"#{id}\", #{said}#{rest}}"
 end
 
-def road_text(name, steps)
+@doc """
+list_text: a fixture as blue source: what the file says it is, then one definition that lists its entries.
+"""
+def list_text(about, name, entries)
   unlines(
     [
       "@moduledoc \"\"\"",
-      "#{name}: a house for tea. Design: TEA.md",
+      about,
       "\"\"\"",
       "",
-      "def steps()",
+      "def #{name}()",
       "  [",
-      join(steps, unlines([","])),
+      join(entries, unlines([","])),
       "  ]",
       "end"
     ]
   )
+end
+
+def step_text(id, rest)
+  entry_text(
+    id,
+    "says: \"#{id} stands\", where: \"#{id}\", price: \"S\", by: \"\", ",
+    rest
+  )
+end
+
+def road_text(name, steps)
+  list_text("#{name}: a house for tea. Design: TEA.md", "steps", steps)
 end
 
 FOUND = [["grep", [says("origin/main:door_test.go")]]]
@@ -1958,6 +1989,34 @@ test "verb_line"
   assert verb_line("walk").nil?
 end
 
+test "with_ending"
+  assert with_ending("/r/tea.b", ".lock") == "/r/tea.lock"
+  assert with_ending("/r/tea", ".md") == "/r/tea.md"
+end
+
+test "entry_text"
+  assert entry_text("warm", "says: 1", ", by: 2") ==
+    "{id: \"warm\", says: 1, by: 2}"
+end
+
+test "list_text"
+  assert list_text("tea: a house", "steps", %w[1 2]) ==
+    unlines(
+      [
+        "@moduledoc \"\"\"",
+        "tea: a house",
+        "\"\"\"",
+        "",
+        "def steps()",
+        "  [",
+        "1,",
+        "2",
+        "  ]",
+        "end"
+      ]
+    )
+end
+
 test "page_path"
   assert page_path("/r/tea.b") == "/r/tea.md"
 end
@@ -2006,8 +2065,8 @@ test "need_line"
   assert need_line([], []) == "nothing"
 end
 
-test "step_named"
-  assert step_named([{key: "a:x"}], "a:y").nil?
+test "named"
+  assert named([{key: "a:x"}], "a:y").nil?
 end
 
 test "in_state"

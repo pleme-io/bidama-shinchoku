@@ -596,9 +596,9 @@ def level_door(args)
   elsif verb == "cases"
     shinchoku::cases::door(shinchoku::cases::host, rest(args))
   elsif verb == "pages"
-    shinchoku::pages::door(shinchoku::pages::host, rest(args))
+    shinchoku::pages::door(shinchoku::rinen::host, rest(args))
   elsif verb == "score"
-    shinchoku::score::door(shinchoku::score::host, rest(args))
+    shinchoku::score::door(shinchoku::rinen::host, rest(args))
   elsif verb == "tokens"
     shinchoku::tokens::door(shinchoku::tokens::host, rest(args))
   elsif verb == "notice"

@@ -115,7 +115,7 @@ unread: an answer that did not come or could not be understood; asking again may
     unread("x", "ps")[:final] #=> false
 """
 def unread(why, source)
-  {verdict: :unknown, why:, source:, final: false}
+  unknown(why, source, false)
 end
 
 @doc """
@@ -124,7 +124,16 @@ unknowable: an answer that cannot be had by asking again: no permission, no such
     unknowable("x", "ps")[:final] #=> true
 """
 def unknowable(why, source)
-  {verdict: :unknown, why:, source:, final: true}
+  unknown(why, source, true)
+end
+
+@doc """
+unknown: an answer that is not known, and whether that is the last word on it.
+
+    unknown("x", "ps", true)[:verdict] #=> :unknown
+"""
+def unknown(why, source, final)
+  {verdict: :unknown, why:, source:, final:}
 end
 
 @doc """
@@ -133,7 +142,7 @@ reading?: whether a value is a reading, rather than the answer it would be made 
     reading?(done("x", "ps")) #=> true
 """
 def reading?(v)
-  map?(v) and v[:verdict] != nil
+  map?(v) and not v[:verdict].nil?
 end
 
 @doc """
@@ -1100,13 +1109,20 @@ def judge_argocd(app, wanted, source)
 end
 
 def read_argocd(world, target, _seen)
+  judged_application(world, target, :revision, judge_argocd)
+end
+
+@doc """
+judged_application: what `judge` says of a target's application and the field of the target it is asked about, or the reading that stands in for an application nobody could read.
+"""
+def judged_application(world, target, asked, judge)
   app = application(world, target)
   if reading?(app)
     app
   else
-    judge_argocd(
+    judge(
       app,
-      target[:revision],
+      get(target, asked),
       kube_source(target, "application", first(target[:names]))
     )
   end
@@ -1143,16 +1159,7 @@ def judge_image(app, image, source)
 end
 
 def read_image(world, target, _seen)
-  app = application(world, target)
-  if reading?(app)
-    app
-  else
-    judge_image(
-      app,
-      target[:image],
-      kube_source(target, "application", first(target[:names]))
-    )
-  end
+  judged_application(world, target, :image, judge_image)
 end
 
 def absent?(r)
@@ -1415,12 +1422,16 @@ def out_of_time(entries, timeout_s)
   }
 end
 
+VERDICT_WORDS = {unknown: "not known"}
+
+@doc """
+verdict_word: a verdict as a person reads it.
+
+    verdict_word(:unknown) #=> "not known"
+    verdict_word(:done) #=> "done"
+"""
 def verdict_word(v)
-  if v == :unknown
-    "not known"
-  else
-    to_s(v)
-  end
+  get(VERDICT_WORDS, v) or to_s(v)
 end
 
 def status_of_verdict(v)
@@ -2339,6 +2350,17 @@ test "a reader that breaks on an answer says that it was not understood"
   r = read(w, parse("file:/l::x"), nil)
   assert r[:verdict] == :unknown
   assert includes(r[:why], "could not be understood: broken")
+end
+
+test "a verdict has one word for a reader, and an unknown one says so"
+  assert map(verdict_word, %i[unknown done failed]) ==
+    ["not known", "done", "failed"]
+end
+
+test "unknown"
+  assert unknown("x", "ps", true) ==
+    {verdict: :unknown, why: "x", source: "ps", final: true}
+  assert unread("x", "ps") == unknown("x", "ps", false)
 end
 
 test "the cluster's answers reach their judges"

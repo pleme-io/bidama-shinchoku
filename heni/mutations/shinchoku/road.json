@@ -14,7 +14,7 @@
   {
     "name": "a need that is not known holds",
     "file": "road.b",
-    "find": "state == :done or state == :assumed",
+    "find": "member?(state, HELD)",
     "replace": "state != nil"
   },
   {
@@ -110,7 +110,7 @@
   {
     "name": "an unknown need passes",
     "file": "road.b",
-    "find": "filter((n) -> step_named(steps, n).nil?, s[:needs])",
+    "find": "filter((n) -> named(steps, n).nil?, s[:needs])",
     "replace": "filter((n) -> false, s[:needs])"
   },
   {

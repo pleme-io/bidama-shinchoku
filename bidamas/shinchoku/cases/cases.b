@@ -30,9 +30,16 @@ use("ronri", [:every])
 use("settei", %i[merge resolve])
 use("shinchoku/genjou", %i[ask errs fake reading? says])
 
-use("shinchoku/rinen", %i[day earlier? ended? erased_forms listed records_in])
+use(
+  "shinchoku/rinen",
+  %i[day earlier? ended? erased_forms in_folder listed records_in]
+)
 
-use("shinchoku/road", %i[heading name_of page_path table_cell twice])
+use(
+  "shinchoku/road",
+  %i[entry_text heading list_text name_of page_path table_cell twice]
+)
+
 use("shuugou", [:unique])
 
 FIELDS = %i[id asks right wrong holds lacks docs from since seen serves ended]
@@ -845,23 +852,15 @@ def door(world, args)
 end
 
 def case_text(id, rest)
-  "{id: \"#{id}\", asks: \"how is the tea of #{id}?\", right: \"it is warm\", wrong: \"it is cold\", holds: [[\"warm\", \"hot\"]], lacks: [\"cold\"], from: \"a guest got cold tea, 2026-02-03\", since: \"2026-02-03\", seen: \"2026-02-10\"#{rest}}"
+  entry_text(
+    id,
+    "asks: \"how is the tea of #{id}?\", right: \"it is warm\", wrong: \"it is cold\", holds: [[\"warm\", \"hot\"]], lacks: [\"cold\"], from: \"a guest got cold tea, 2026-02-03\", since: \"2026-02-03\", seen: \"2026-02-10\"",
+    rest
+  )
 end
 
 def set_text(name, held)
-  unlines(
-    [
-      "@moduledoc \"\"\"",
-      "#{name}: what guests ask. Pages: TEA.md",
-      "\"\"\"",
-      "",
-      "def cases()",
-      "  [",
-      join(held, unlines([","])),
-      "  ]",
-      "end"
-    ]
-  )
+  list_text("#{name}: what guests ask. Pages: TEA.md", "cases", held)
 end
 
 @doc """
@@ -893,19 +892,7 @@ def staged(held, rows)
 end
 
 def on_cases(world, args)
-  door(
-    world,
-    map(
-      fn(a)
-        if ends_with?(a, ".b")
-          path_join(path_join(world.dir, "cases"), a)
-        else
-          a
-        end
-      end,
-      args
-    )
-  )
+  door(world, in_folder(world, "cases", args))
 end
 
 @doc """

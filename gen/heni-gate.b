@@ -5,9 +5,9 @@ The mutation gate: each `heni/mutations/<key>.json` names mutations of the bidam
 """
 
 use("hadome", %i[measurement orphans parse recorded render])
-use("heni", %i[fell? mutations report_text run score sound? survivors])
+use("heni", %i[fell? mutations report_text run score sound? stranded survivors])
 use("moji", [:trim])
-use("retsu", %i[flat_map is_empty last size])
+use("retsu", %i[flat_map is_empty last reject size])
 use("shisutemu", [:read_or])
 
 CAUGHT = "heni-caught"
@@ -80,6 +80,41 @@ def baseline_path()
 end
 
 @doc """
+lost: the report of a package with a mutation whose text is gone, or nil when each finds its text. It takes no test run, so a rewrite is named in a second and not after every other mutation ran.
+
+    lost("/no/such/kazu", []).nil? #=> true
+"""
+def lost(package, muts)
+  rows = stranded(package, muts)
+  if not is_empty(rows)
+    {
+      control: 0,
+      results: map((r) -> assoc(r, :verdict, :refused), rows),
+      caught: 0,
+      survived: 0,
+      refused: size(rows),
+      blind: 0
+    }
+  end
+end
+
+@doc """
+lost_in: each package of these mutation files that lost one, as `measure` gives a run.
+"""
+def lost_in(paths)
+  reject(
+    (m) -> m[:r].nil?,
+    map(
+      fn(s)
+        key = key_of(s)
+        {key:, r: lost(package_of(key), mutations(json_parse(read_file(s))))}
+      end,
+      paths
+    )
+  )
+end
+
+@doc """
 report: heni's run of one mutation file against its package, with the blue running this gate.
 """
 def report(spec_path)
@@ -149,10 +184,15 @@ def judge(rows, measured)
 end
 
 @doc """
-measure: heni's report for each mutation file, keyed.
+measure: heni's report for each mutation file, keyed; only those that lost a mutation when there is one, for such a run judges nothing.
 """
 def measure(paths)
-  map((s) -> {key: key_of(s), r: report(s)}, paths)
+  gone = lost_in(paths)
+  if is_empty(gone)
+    map((s) -> {key: key_of(s), r: report(s)}, paths)
+  else
+    gone
+  end
 end
 
 @doc """
@@ -282,6 +322,20 @@ test "a survivor below the recorded ratio names its package and itself"
     ["kazu: caught 1/2, below its recorded 2/2; survived: m-1"]
   assert judge([], [{key: "kazu", r: held}]) ==
     ["kazu: caught 2/2 and the baseline has no row for it; record it: blue gen/heni-gate.b record"]
+end
+
+test "a mutation whose text is gone is named with no test run, and its run is not sound"
+  r = lost("/no/such/kazu", [{name: "a", file: "k.b", find: "x", replace: "y"}])
+  assert not sound?(r)
+  assert judge([], [{key: "kazu", r:}]) ==
+    [
+      join_lines(
+        [
+          "kazu: refused  a  (find occurs 0 times, not once)",
+          "0 caught, 0 survived, 1 refused, 0 blind"
+        ]
+      )
+    ]
 end
 
 test "one named file is measured alone, a name with no file is refused, and no name means every file"

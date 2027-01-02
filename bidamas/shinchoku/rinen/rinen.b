@@ -21,16 +21,7 @@ use("kyohi", [:exit_status])
 
 use(
   "moji",
-  %i[
-    after_first
-    before_first
-    includes
-    is_blank
-    is_digit
-    lower
-    squish
-    strip_suffix
-  ]
+  %i[after_first before_first includes is_blank is_digit lower squish]
 )
 
 use(
@@ -45,9 +36,12 @@ use("shinchoku/genjou", %i[ask errs fake reading? says])
 use(
   "shinchoku/road",
   %i[
+    box
+    entry_text
     heading
     loops_of
     name_of
+    named
     page_path
     proof_kind
     proof_problem
@@ -55,6 +49,7 @@ use(
     table_cell
     twice
     value_of
+    with_ending
   ]
 )
 
@@ -294,17 +289,20 @@ lock_path: where the lock of a philosophy stands: beside it.
     lock_path("/r/tea.b") #=> "/r/tea.lock"
 """
 def lock_path(path)
-  "#{strip_suffix(path, ".b")}.lock"
+  with_ending(path, ".lock")
 end
 
 @doc """
-host: the world of this machine: the road's, with the day and the files under a directory.
+host: the world of this machine: the road's, with the day, where it stands, the names in a directory, the files under it and whether a checkout is the first one of its repo.
 """
 def host()
   merge(
     shinchoku::road::host,
     {
       today: take_day(rfc3339_of_ms(now_ms)),
+      here: cwd,
+      names: (dir) -> sort_stable_by((n) -> n, ls(dir)),
+      main: (dir) -> is_dir?(path_join(dir, ".git")),
       tree: fn(dir)
         if is_dir?(dir)
           walk_dir(dir)
@@ -377,15 +375,6 @@ entries_of: every record of the philosophies.
 """
 def entries_of(all)
   flat_map(all, (p) -> p[:entries])
-end
-
-@doc """
-named: the record with a key, or nil.
-
-    named([{key: "a:x"}], "a:y") #=> nil
-"""
-def named(entries, key)
-  find_first((e) -> e[:key] == key, entries)
 end
 
 @doc """
@@ -900,15 +889,6 @@ event_mark: the symbol of an event.
 """
 def event_mark(what)
   get({"new" => "➕", "changed" => "✏️", "ended" => "➖"}, what) or "❔"
-end
-
-@doc """
-box: a record's name in the drawing.
-
-    box("tea:warm-cup") #=> "tea_warm_cup"
-"""
-def box(key)
-  replace(replace(key, ":", "_"), "-", "_")
 end
 
 @doc """
@@ -1543,7 +1523,11 @@ def door(world, args)
 end
 
 def record_text(id, rest)
-  "{id: \"#{id}\", says: \"#{id} is so\", because: \"we saw #{id}\", since: \"2026-02-03\", seen: \"2026-02-10\", #{rest}}"
+  entry_text(
+    id,
+    "says: \"#{id} is so\", because: \"we saw #{id}\", since: \"2026-02-03\", seen: \"2026-02-10\", ",
+    rest
+  )
 end
 
 def belief_text(id, rest)
@@ -1591,20 +1575,26 @@ def project(philosophies, others)
   merge(host, {dir:, today: "2026-03-01"})
 end
 
-def on_why(world, args)
-  door(
-    world,
-    map(
-      fn(a)
-        if ends_with?(a, ".b")
-          path_join(path_join(world.dir, "philosophy"), a)
-        else
-          a
-        end
-      end,
-      args
-    )
+@doc """
+in_folder: the words of a command line, each blue file among them read from this folder of a fixture's checkout.
+
+    in_folder({dir: "/r"}, "cases", ["check", "tea.b"]) #=> ["check", "/r/cases/tea.b"]
+"""
+def in_folder(world, folder, args)
+  map(
+    fn(a)
+      if ends_with?(a, ".b")
+        path_join(path_join(world.dir, folder), a)
+      else
+        a
+      end
+    end,
+    args
   )
+end
+
+def on_why(world, args)
+  door(world, in_folder(world, "philosophy", args))
 end
 
 @doc """
@@ -2165,10 +2155,6 @@ test "dates"
     "v1 · 2026-02-03 · seen 2026-02-10"
 end
 
-test "box"
-  assert box("tea:warm-cup") == "tea_warm_cup"
-end
-
 test "event_mark"
   assert event_mark("new") == "➕"
 end
@@ -2196,16 +2182,17 @@ test "ended?"
   assert ended?({ended: {on: "2026-02-03"}}) == true
 end
 
-test "named"
-  assert named([{key: "a:x"}], "a:y").nil?
-end
-
 test "entries_of"
   assert entries_of([{entries: [1]}, {entries: [2]}]) == [1, 2]
 end
 
 test "take_day"
   assert take_day("2026-02-03T04:05:06Z") == "2026-02-03"
+end
+
+test "in_folder"
+  assert in_folder({dir: "/r"}, "cases", %w[check tea.b]) ==
+    %w[check /r/cases/tea.b]
 end
 
 test "lock_path"
